@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lantern Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schoolbell&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#eef2e8; --muted:#93a29c; --line:#33454c;
+    --panel:#16222c; --card:#182530;
+    --grass:#2c4a34; --grass-grid:#16281b; 
+    --frame:#12241a; --gold:#f1c40f; --gold-dark:#c99a09;
+    --red:#e0563d; --red-soft:rgba(224,86,61,.32); --green-ok:#8ad79a;
+    --moon:#e9f0ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#0b1119;color:var(--ink);font-family:"Nunito",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;display:flex;justify-content:center;padding:24px 18px 48px;
+    background-attachment:fixed;
+    background:
+      radial-gradient(1.5px 1.5px at 18% 22%, #cdd7ff, transparent),
+      radial-gradient(1.5px 1.5px at 76% 12%, #ffffff, transparent),
+      radial-gradient(1px 1px at 46% 52%, #cdd7ff, transparent),
+      radial-gradient(1px 1px at 88% 62%, #ffffff, transparent),
+      radial-gradient(1px 1px at 30% 82%, #bcd0ff, transparent),
+      radial-gradient(1.5px 1.5px at 10% 66%, #ffffff, transparent),
+      radial-gradient(1px 1px at 62% 30%, #cdd7ff, transparent),
+      radial-gradient(60% 42% at 84% 4%, rgba(207,224,255,.13), transparent 60%),
+      radial-gradient(150% 100% at 50% 0%, #1a2b3d 0%, #0b1119 68%);}
+  .wrap{width:100%;max-width:480px}
+  .spr{width:100%;height:100%;display:block;image-rendering:pixelated}
+
+  .eyebrow{font-family:"Schoolbell",cursive;font-size:16px;letter-spacing:.02em;color:var(--gold);margin-bottom:2px}
+  h1{font-family:"Schoolbell",cursive;font-weight:400;font-size:clamp(44px,13vw,66px);line-height:.9;margin-bottom:10px;color:#f4f7ee;text-shadow:0 0 20px rgba(200,220,255,.14), 2px 2px 0 rgba(0,0,0,.45)}
+  .lede{color:#a9b6ad;font-size:14.5px;line-height:1.55;max-width:48ch;margin-bottom:16px}
+  .lede b{color:#eef2e8;font-weight:700}
+
+  .gen{display:flex;gap:8px;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
+  .gen input[type=date]{font-family:"Nunito";font-weight:600;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:8px;padding:8px 11px;flex:1;min-width:150px;color-scheme:dark}
+  .gen button{font-family:"Schoolbell",cursive;font-size:17px;border-radius:8px;padding:6px 16px 8px;cursor:pointer;border:2px solid #0c141d;transition:transform .05s,box-shadow .05s;line-height:1}
+  .gen .primary{background:var(--gold);color:#3a2c05;box-shadow:0 3px 0 var(--gold-dark)}
+  .gen .primary:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gold-dark)}
+  .gen .primary:disabled{opacity:.5;box-shadow:none}
+  .gen .ghost{background:var(--card);color:var(--ink);border-color:#0c141d;box-shadow:0 3px 0 #0c141d}
+  .gen .ghost:active{transform:translateY(2px);box-shadow:0 1px 0 #0c141d}
+  .seedline{font-family:"Nunito";font-size:11.5px;color:var(--muted);margin-bottom:14px;min-height:14px}
+  .seedline b{color:var(--gold);font-weight:700}
+
+  .tabs{display:flex;gap:7px;margin-bottom:14px}
+  .tab{flex:1;font-family:"Schoolbell",cursive;font-size:19px;padding:6px 6px 8px;border-radius:8px;border:2px solid #0c141d;background:var(--card);color:#9fb0a8;cursor:pointer;text-align:center;box-shadow:0 3px 0 #0c141d;transition:transform .05s,box-shadow .05s}
+  .tab .n{display:block;font-family:"Nunito";font-size:11px;font-weight:600;color:var(--muted);margin-top:1px}
+  .tab.active{background:var(--gold);color:#3a2c05;box-shadow:0 3px 0 var(--gold-dark)}
+  .tab.active .n{color:#6a5410}
+  .tab.done::after{content:" \2605";color:#3a2c05}
+
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .seg{display:inline-flex;background:var(--card);border:2px solid #0c141d;border-radius:8px;padding:3px;box-shadow:0 3px 0 #0c141d}
+  .seg button{font-family:"Schoolbell",cursive;font-size:16px;color:#9fb0a8;background:transparent;border:0;padding:5px 13px 6px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:7px;line-height:1}
+  .seg button.on{background:var(--gold);color:#3a2c05}
+  .seg .ic{width:16px;height:16px;image-rendering:pixelated}
+  .hint{font-size:12px;color:var(--muted);font-family:"Nunito";font-weight:600}
+
+  .board{display:grid;gap:3px;background:var(--grass-grid);padding:8px;border:7px solid var(--frame);border-radius:5px;
+    box-shadow:inset 0 0 0 3px var(--gold), 0 6px 0 rgba(0,0,0,.45), 0 0 26px rgba(0,0,0,.55);touch-action:manipulation;position:relative;min-height:130px;image-rendering:pixelated}
+  .board.busy{display:flex;align-items:center;justify-content:center;color:#dfe9d6;font-family:"Schoolbell",cursive;font-size:20px}
+  .board.busy .pip{width:11px;height:11px;background:var(--gold);margin-right:10px;animation:blink 1s infinite;box-shadow:0 0 8px var(--gold)}
+  @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+
+  .cell{aspect-ratio:1/1;position:relative;display:flex;align-items:center;justify-content:center;background:var(--grass);image-rendering:pixelated}
+  .cell.path{cursor:pointer}
+  .cell.path:hover{filter:brightness(1.15)}
+  .cell.lit{background:radial-gradient(circle at 50% 50%, rgba(255,205,90,.44), rgba(255,205,90,.10) 66%, rgba(255,205,90,0) 100%), var(--grass);box-shadow:inset 0 0 10px 1px rgba(255,206,90,.20)}
+  .cell.conflict{background:var(--red-soft)}
+
+  .cell .fly,.cell .pebble{display:none;position:absolute;width:72%;height:72%}
+  .cell.fly-on .fly{display:block;color:#ffd968;filter:drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 10px rgba(255,205,80,.85)) drop-shadow(0 0 20px rgba(255,190,60,.45));animation:pulse 2.4s ease-in-out infinite}
+  .cell.peb-on .pebble{display:block;opacity:.92}
+  .cell.conflict .fly{color:#ff7a5c;filter:drop-shadow(0 0 4px #ff6a4d) drop-shadow(0 0 10px rgba(224,86,61,.85))}
+  @keyframes pulse{0%,100%{opacity:.85;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+
+  .cell.bush .spr,.cell.stone .spr{width:100%;height:100%}
+  .cell.stone .num{position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);font-family:"Schoolbell",cursive;font-size:clamp(14px,4.6vw,22px);color:#20303a;line-height:1;pointer-events:none}
+  .cell.stone.ok .num{color:#1c6a30}
+  .cell.stone.over .num{color:#9e2f22}
+
+  .cell.moon{color:var(--moon)}
+  .cell.moon .moonspr{width:96%;height:96%;filter:drop-shadow(0 0 5px rgba(180,205,255,.55))}
+  .cell.moon.scorched{color:var(--red);background:var(--red-soft)}
+  .cell.moon.scorched .moonspr{filter:none}
+
+  .cell.sun .axis{position:absolute;background:rgba(245,197,24,.12);z-index:1}
+  .cell.sun .axis.h{left:0;right:0;top:50%;height:16%;transform:translateY(-50%)}
+  .cell.sun .axis.v{top:0;bottom:0;left:50%;width:16%;transform:translateX(-50%)}
+  .cell.sun.row-lit .axis.h{background:rgba(255,206,90,.6)}
+  .cell.sun.col-lit .axis.v{background:rgba(255,206,90,.6)}
+  .cell.sun .sunicon{position:relative;z-index:2;width:98%;height:98%;filter:saturate(.7) brightness(.72);transition:filter .3s}
+  .cell.sun.open .sunicon{filter:saturate(1.15) brightness(1.2) drop-shadow(0 0 6px rgba(255,206,90,.9))}
+  .cell.twin .twinspr{width:96%;height:96%;filter:saturate(.6) brightness(.8);transition:filter .3s}
+  .cell.twin.twin-done .twinspr{filter:saturate(1.15) brightness(1.18) drop-shadow(0 0 6px rgba(240,150,200,.85))}
+  .cell.twin.twin-split{box-shadow:inset 0 0 0 3px rgba(224,86,61,.55)}
+
+  .cell.awake{animation:wake .9s var(--d,0ms) ease both}
+  @keyframes wake{0%{transform:scale(1);filter:brightness(1)}45%{transform:scale(1.16);filter:brightness(1.6)}100%{transform:scale(1);filter:brightness(1)}}
+
+  .actions{display:flex;gap:10px;margin-top:16px}
+  button.act{flex:1;font-family:"Schoolbell",cursive;font-size:18px;color:var(--ink);background:var(--card);border:2px solid #0c141d;padding:8px 10px 10px;border-radius:9px;cursor:pointer;box-shadow:0 3px 0 #0c141d;transition:transform .05s,box-shadow .05s;line-height:1}
+  button.act:active{transform:translateY(2px);box-shadow:0 1px 0 #0c141d}
+  #shareBtn{background:var(--gold);color:#3a2c05;box-shadow:0 3px 0 var(--gold-dark);display:none}
+  #shareBtn:active{box-shadow:0 1px 0 var(--gold-dark)}
+
+  .status{margin-top:15px;padding:13px 15px;border-radius:9px;background:var(--card);border:2px solid var(--line);font-size:14px;line-height:1.5;color:#a9b6ad;min-height:52px}
+  .status b{color:#eef2e8;font-weight:700}
+  .status.win{border-color:var(--gold-dark);background:#20200f}.status.win b{color:var(--gold)}
+  .status.err b{color:#ff8168}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--gold);color:#3a2c05;font-family:"Schoolbell",cursive;font-size:16px;padding:9px 18px;border-radius:999px;border:2px solid #0c141d;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">level generator · lantern-lit garden puzzle</div>
+  <h1>Lantern&nbsp;Studio</h1>
+  <p class="lede">Hang <b>lanterns</b> so every patch of grass catches their glow — light runs straight until a hedge stops it, and no two lanterns may share a beam. Keep <b>moonflowers</b> in shade, cross each <b>sunflower</b> from both directions, match the numbered <b>stones</b>, and light both <b>twinflowers</b> of a pair with a single lantern.</p>
+
+  <div class="gen">
+    <input type="date" id="dateInput">
+    <button class="primary" id="genBtn">Grow</button>
+    <button class="ghost" id="rndBtn">Random</button>
+  </div>
+  <div class="seedline" id="seedline"></div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="toolbar">
+    <div class="seg" id="seg">
+      <button data-tool="fly" class="on"><svg class="ic" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="1" fill="#ffd24a"/><rect x="6" y="2" width="4" height="1" fill="#ffd24a"/><rect x="5" y="3" width="6" height="1" fill="#ffd24a"/><rect x="5" y="4" width="6" height="7" fill="#ffd24a"/><rect x="7" y="6" width="2" height="4" fill="#fff7cf"/><rect x="6" y="7" width="4" height="2" fill="#fff7cf"/><rect x="5" y="11" width="6" height="1" fill="#ffd24a"/></svg>Lantern</button>
+      <button data-tool="pebble"><svg class="ic" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="7" width="8" height="4" fill="#8a8f86"/><rect x="5" y="6" width="6" height="1" fill="#a7ab9f"/><rect x="4" y="11" width="8" height="1" fill="#6a6f66"/></svg>Pebble</button>
+    </div>
+    <span class="hint">Pebble = "no lantern here"</span>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="actions">
+    <button class="act" id="resetBtn">Clear</button>
+    <button class="act" id="solveBtn">Solution</button>
+    <button class="act" id="shareBtn">Share</button>
+    <button class="act" id="exportBtn">Export JSON</button>
+  </div>
+
+  <div class="status" id="status"></div>
+</div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+/* ========================================================================
+   GENERATOR — identical logic to night-garden-generator.js, so a given date
+   grows the same three puzzles here as in the Node build tool.
+   ====================================================================== */
+/* GENERATOR — identical logic to night-garden-generator.js (twinflower build) */
+function hashSeed(str){ let h=1779033703^str.length;
+  for(let i=0;i<str.length;i++){ h=Math.imul(h^str.charCodeAt(i),3432918353); h=h<<13|h>>>19; } return (h>>>0); }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+function makeSolver(grid){
+  const R=grid.length, C=grid[0].length;
+  const isHedge=(r,c)=>grid[r][c]==='#'||typeof grid[r][c]==='number';
+  const isMoon =(r,c)=>grid[r][c]==='*';
+  const isSun  =(r,c)=>grid[r][c]==='s';
+  const isTwin =(r,c)=>typeof grid[r][c]==='string'&&grid[r][c][0]==='t';
+  const isPath =(r,c)=>grid[r][c]===null;
+  const idx=(r,c)=>r*C+c;
+  const hRun=(r,c)=>{const cs=[[r,c]];let n=c-1;while(n>=0&&!isHedge(r,n)){cs.push([r,n]);n--;}n=c+1;while(n<C&&!isHedge(r,n)){cs.push([r,n]);n++;}return cs;};
+  const vRun=(r,c)=>{const cs=[[r,c]];let n=r-1;while(n>=0&&!isHedge(n,c)){cs.push([n,c]);n--;}n=r+1;while(n<R&&!isHedge(n,c)){cs.push([n,c]);n++;}return cs;};
+  const hOf={},vOf={},pathCells=[],sunCells=[],twinCells=[],clues=[],allowed=new Set();
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(!isHedge(r,c)){ hOf[idx(r,c)]=hRun(r,c); vOf[idx(r,c)]=vRun(r,c); }
+    if(isPath(r,c)) pathCells.push([r,c]);
+    if(isSun(r,c))  sunCells.push([r,c]);
+    if(isTwin(r,c)) twinCells.push([r,c]);
+    if(typeof grid[r][c]==='number') clues.push({r,c,n:grid[r][c]}); }
+  for(const[r,c]of pathCells){ const run=[...hOf[idx(r,c)],...vOf[idx(r,c)]];
+    if(!run.some(([rr,cc])=>isMoon(rr,cc))) allowed.add(idx(r,c)); }
+  // twin pairs + "sees" sets (cells that can see each twin = its row-run ∪ col-run)
+  const seesSet={}; for(const[r,c]of twinCells){ const s=new Set(); for(const[br,bc]of hOf[idx(r,c)])s.add(idx(br,bc)); for(const[br,bc]of vOf[idx(r,c)])s.add(idx(br,bc)); seesSet[idx(r,c)]=s; }
+  const pairMap={}; for(const[r,c]of twinCells){ const id=grid[r][c]; (pairMap[id]=pairMap[id]||[]).push([r,c]); }
+  const pairs=Object.values(pairMap).filter(a=>a.length===2).map(([A,B])=>{
+    const inter=new Set([...seesSet[idx(A[0],A[1])]].filter(x=>seesSet[idx(B[0],B[1])].has(x)));
+    return {A,B,inter}; });
+  const numNbrs=(r,c)=>{const o=[];for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<R&&nc>=0&&nc<C&&typeof grid[nr][nc]==='number')o.push([nr,nc]);}return o;};
+  const fly=new Set(); const litH=new Int16Array(R*C), litV=new Int16Array(R*C);
+  const adj={}; clues.forEach(cl=>adj[idx(cl.r,cl.c)]=0); const clueAt={}; clues.forEach(cl=>clueAt[idx(cl.r,cl.c)]=cl.n);
+  const seesFly=(r,c)=>{ for(const[br,bc]of hOf[idx(r,c)]) if((br!==r||bc!==c)&&fly.has(idx(br,bc))) return true;
+    for(const[br,bc]of vOf[idx(r,c)]) if((br!==r||bc!==c)&&fly.has(idx(br,bc))) return true; return false; };
+  const overIf=(r,c)=>{ for(const[nr,nc]of numNbrs(r,c)) if(adj[idx(nr,nc)]+1>clueAt[idx(nr,nc)]) return true; return false; };
+  function place(r,c,v){ if(v)fly.add(idx(r,c)); else fly.delete(idx(r,c));
+    for(const[br,bc]of hOf[idx(r,c)]) litH[idx(br,bc)]+=v?1:-1;
+    for(const[br,bc]of vOf[idx(r,c)]) litV[idx(br,bc)]+=v?1:-1;
+    for(const[nr,nc]of numNbrs(r,c)) adj[idx(nr,nc)]+=v?1:-1; }
+  const canPlace=(r,c)=>allowed.has(idx(r,c))&&!fly.has(idx(r,c))&&!seesFly(r,c)&&!overIf(r,c);
+  const pairSat=(p)=>{ for(const f of fly) if(p.inter.has(f)) return true; return false; };
+  function firstUnsat(){
+    for(const[r,c]of pathCells){ const k=idx(r,c); if(litH[k]+litV[k]===0&&!fly.has(k)) return {cells:[...hOf[k],...vOf[k]]}; }
+    for(const[r,c]of twinCells){ const k=idx(r,c); if(litH[k]+litV[k]===0) return {cells:[...hOf[k],...vOf[k]]}; }
+    for(const[r,c]of sunCells){ const k=idx(r,c); if(litH[k]===0) return {cells:hOf[k]}; if(litV[k]===0) return {cells:vOf[k]}; }
+    return null; }
+  const underClue=()=>{ for(const cl of clues) if(adj[idx(cl.r,cl.c)]<cl.n) return cl; return null; };
+  const unsatPair=()=>{ for(const p of pairs) if(!pairSat(p)) return p; return null; };
+  const sols=new Set(); let steps=0; const CAP=2, MAX=150000; let aborted=false;
+  const sig=()=>[...fly].sort((a,b)=>a-b).join(',');
+  function bt(){
+    if(sols.size>=CAP||aborted) return; if(++steps>MAX){ aborted=true; return; }
+    const u=firstUnsat();
+    if(u){ for(const[r,c]of u.cells){ if(canPlace(r,c)){ place(r,c,1); bt(); place(r,c,0); if(sols.size>=CAP||aborted)return; } } return; }
+    const uc=underClue();
+    if(uc){ for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){ const r=uc.r+dr,c=uc.c+dc;
+        if(r<0||r>=R||c<0||c>=C||!isPath(r,c))continue;
+        if(canPlace(r,c)){ place(r,c,1); bt(); place(r,c,0); if(sols.size>=CAP||aborted)return; } } return; }
+    const up=unsatPair();
+    if(up){ for(const k of up.inter){ const r=Math.floor(k/C),c=k%C; if(canPlace(r,c)){ place(r,c,1); bt(); place(r,c,0); if(sols.size>=CAP||aborted)return; } } return; }
+    for(const cl of clues) if(adj[idx(cl.r,cl.c)]!==cl.n) return;
+    sols.add(sig()); }
+  bt(); const clean=[...sols];
+  return { count:aborted?99:clean.length, aborted, first:clean[0]||null, pairs:pairs.length,
+           decode:s=>s.split(',').filter(x=>x!=='').map(x=>[Math.floor(x/C),x%C]) }; }
+
+const TIERS = {
+  easy:   { rows:6, cols:6, hedges:[4,5],  moon:[1,1], sun:[0,0], twins:[0,0], lanterns:[5,8],  stones:[1,3] },
+  medium: { rows:7, cols:7, hedges:[6,7],  moon:[1,2], sun:[1,1], twins:[1,1], lanterns:[7,10], stones:[2,4] },
+  hard:   { rows:8, cols:8, hedges:[9,11], moon:[1,2], sun:[1,2], twins:[1,1], lanterns:[9,15], stones:[2,7] },
+};
+const ri=(rng,[lo,hi])=>lo+Math.floor(rng()*(hi-lo+1));
+function gshuffle(rng,a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function randomLayout(rng,t){ const {rows:R,cols:C}=t;
+  const cells=[]; for(let r=0;r<R;r++)for(let c=0;c<C;c++)cells.push([r,c]); gshuffle(rng,cells);
+  const g=Array.from({length:R},()=>Array(C).fill(null)); let k=0;
+  for(let i=0,n=ri(rng,t.hedges);i<n;i++){const[r,c]=cells[k++];g[r][c]='#';}
+  for(let i=0,n=ri(rng,t.moon);  i<n;i++){const[r,c]=cells[k++];g[r][c]='*';}
+  for(let i=0,n=ri(rng,t.sun);   i<n;i++){const[r,c]=cells[k++];g[r][c]='s';}
+  // twins: two cells forming a rectangle (diff row & col) with >=1 empty corner (so a shared lantern can exist)
+  const nT=ri(rng,t.twins);
+  for(let p=1;p<=nT;p++){
+    let placed=false;
+    const pool=[]; for(let r=0;r<R;r++)for(let c=0;c<C;c++) if(g[r][c]===null) pool.push([r,c]);
+    gshuffle(rng,pool);
+    outer: for(let i=0;i<pool.length;i++) for(let j=i+1;j<pool.length;j++){
+      const [ar,ac]=pool[i], [br,bc]=pool[j];
+      if(ar===br||ac===bc) continue;
+      const cornerOk = (g[ar][bc]===null) || (g[br][ac]===null);
+      if(!cornerOk) continue;
+      g[ar][ac]='t'+p; g[br][bc]='t'+p; placed=true; break outer;
+    }
+    if(!placed) return null;
+  }
+  return g; }
+function deriveUnique(rng,g,t){ const R=g.length,C=g[0].length;
+  const base=makeSolver(g); if(base.aborted||!base.first) return null;
+  const sol=base.decode(base.first); const fset=new Set(sol.map(([r,c])=>r*C+c));
+  const adj=(r,c)=>{let n=0;for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<R&&nc>=0&&nc<C&&fset.has(nr*C+nc))n++;}return n;};
+  const hedges=[]; for(let r=0;r<R;r++)for(let c=0;c<C;c++) if(g[r][c]==='#') hedges.push([r,c]);
+  const grid=g.map(row=>row.slice()); let used=[]; const order=gshuffle(rng,hedges.slice());
+  for(const[r,c]of order){ grid[r][c]=adj(r,c); used.push([r,c]);
+    const res=makeSolver(grid); if(res.aborted) return null; if(res.count===1) break; }
+  if(makeSolver(grid).count!==1) return null;
+  gshuffle(rng,used);
+  for(const[r,c]of used){ const save=grid[r][c]; grid[r][c]='#'; if(makeSolver(grid).count!==1) grid[r][c]=save; }
+  const stones = grid.flat().filter(x=>typeof x==='number').length;
+  if(stones<t.stones[0]||stones>t.stones[1]) return null;
+  if(sol.length<t.lanterns[0]||sol.length>t.lanterns[1]) return null;
+  return { grid, solution:sol, stones, lanterns:sol.length }; }
+function countEls(grid){ let hedges=0,stones=0,moon=0,sun=0; const tw=new Set();
+  for(const row of grid)for(const x of row){ if(x==='#')hedges++; else if(typeof x==='number'){hedges++;stones++;} else if(x==='*')moon++; else if(x==='s')sun++; else if(typeof x==='string'&&x[0]==='t')tw.add(x); }
+  return {hedges,stones,moonflowers:moon,sunflowers:sun,twinpairs:tw.size}; }
+function generateLevel(rng,tierName,maxTries){ const t=TIERS[tierName]; let tries=0;
+  while(tries<maxTries){ tries++; const g=randomLayout(rng,t); if(!g) continue; let out;
+    try{ out=deriveUnique(rng,g,t); }catch(e){ continue; } if(!out) continue;
+    const c=countEls(out.grid);
+    if(c.twinpairs<t.twins[0]) continue;
+    return { tier:tierName, size:[t.rows,t.cols], grid:out.grid, solution:out.solution,
+             stats:{...c, lanterns:out.lanterns, unique:true}, tries }; }
+  return null; }
+function levelForTier(seed,tier){
+  const TRIES={easy:800,medium:1400,hard:1400};
+  for(let attempt=0;attempt<20;attempt++){
+    const rng=mulberry32(hashSeed(seed+'|'+tier+'|'+attempt));
+    const lvl=generateLevel(rng,tier,TRIES[tier]);
+    if(lvl){ if(makeSolver(lvl.grid).count!==1) continue; lvl.attempt=attempt; return lvl; }
+  }
+  throw new Error('could not grow '+tier+' for seed '+seed);
+}
+function generateDay(seed){ const levels={};
+  for(const tier of ['easy','medium','hard']) levels[tier]=levelForTier(seed,tier);
+  return {seed,levels}; }
+
+/* ========================================================================
+   GAME  — pixel skin
+   ====================================================================== */
+const N=null;
+const NAME={easy:'Easy',medium:'Medium',hard:'Hard'};
+let LEVELS=[];
+let li=0, tool='fly';
+let R,C,grid,states,celebrated,solutionData;
+const board=document.getElementById('board');
+const BUSH='<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0" y="0" width="16" height="16" fill="#2a5f37"/><rect x="0" y="0" width="16" height="3" fill="#3f9455"/><rect x="0" y="3" width="16" height="1" fill="#347e46"/><rect x="2" y="2" width="1" height="1" fill="#2a5f37"/><rect x="6" y="2" width="1" height="1" fill="#2a5f37"/><rect x="10" y="2" width="1" height="1" fill="#2a5f37"/><rect x="14" y="2" width="1" height="1" fill="#2a5f37"/><rect x="3" y="6" width="4" height="3" fill="#316b3e"/><rect x="9" y="8" width="4" height="3" fill="#316b3e"/><rect x="6" y="10" width="3" height="2" fill="#245030"/><rect x="4" y="5" width="1" height="1" fill="#58b56b"/><rect x="11" y="6" width="1" height="1" fill="#58b56b"/><rect x="7" y="9" width="1" height="1" fill="#58b56b"/><rect x="13" y="11" width="1" height="1" fill="#58b56b"/><rect x="2" y="9" width="1" height="1" fill="#1e4a2c"/><rect x="9" y="12" width="1" height="1" fill="#1e4a2c"/><rect x="5" y="12" width="1" height="1" fill="#1e4a2c"/><rect x="12" y="8" width="1" height="1" fill="#1e4a2c"/><rect x="0" y="14" width="16" height="2" fill="#163a22"/><rect x="0" y="0" width="1" height="16" fill="#347049" opacity="0.5"/><rect x="15" y="0" width="1" height="16" fill="#163a22" opacity="0.5"/></svg>';
+const STONE='<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0" y="0" width="16" height="16" fill="#7f8a90"/><rect x="0" y="0" width="16" height="2" fill="#aeb7bc"/><rect x="0" y="0" width="2" height="16" fill="#99a3a8" opacity="0.8"/><rect x="0" y="14" width="16" height="2" fill="#5a6368"/><rect x="14" y="0" width="2" height="16" fill="#5a6368" opacity="0.8"/><rect x="5" y="2" width="1" height="12" fill="#6d777c" opacity="0.6"/><rect x="10" y="2" width="1" height="12" fill="#6d777c" opacity="0.6"/><rect x="3" y="9" width="2" height="1" fill="#6d777c"/><rect x="11" y="6" width="2" height="1" fill="#95a0a5"/></svg>';
+const MOON='<svg class="spr moonspr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="9" width="2" height="5" fill="#245c37"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="4" y="5" width="8" height="3" fill="currentColor"/><rect x="6" y="7" width="4" height="2" fill="currentColor"/><rect x="7" y="5" width="2" height="2" fill="#7fa8e0"/></svg>';
+const SUN='<div class="axis h"></div><div class="axis v"></div><svg class="spr sunicon" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="10" width="2" height="4" fill="#245c37"/><rect x="6" y="2" width="4" height="3" fill="#f5c518"/><rect x="6" y="9" width="4" height="3" fill="#f5c518"/><rect x="2" y="6" width="3" height="4" fill="#f5c518"/><rect x="11" y="6" width="3" height="4" fill="#f5c518"/><rect x="4" y="4" width="2" height="2" fill="#f5c518"/><rect x="10" y="4" width="2" height="2" fill="#f5c518"/><rect x="4" y="10" width="2" height="2" fill="#f5c518"/><rect x="10" y="10" width="2" height="2" fill="#f5c518"/><rect x="5" y="5" width="6" height="5" fill="#7a4e19"/><rect x="6" y="6" width="4" height="3" fill="#9a6822"/></svg>';
+const FLY='<svg class="spr fly" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="0" width="2" height="1" fill="currentColor"/><rect x="6" y="1" width="4" height="1" fill="currentColor"/><rect x="5" y="2" width="6" height="1" fill="currentColor"/><rect x="4" y="3" width="8" height="1" fill="currentColor"/><rect x="5" y="4" width="6" height="7" fill="currentColor"/><rect x="7" y="6" width="2" height="4" fill="#fff7cf"/><rect x="6" y="7" width="4" height="2" fill="#fff7cf"/><rect x="4" y="11" width="8" height="1" fill="currentColor"/><rect x="6" y="12" width="4" height="1" fill="currentColor"/></svg>';
+const PEB='<svg class="spr pebble" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="7" width="6" height="3" fill="#8a8f86"/><rect x="6" y="6" width="4" height="1" fill="#a7ab9f"/><rect x="5" y="10" width="6" height="1" fill="#6a6f66"/></svg>';
+const TWIN='<svg class="spr twinspr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="10" width="2" height="4" fill="#245c37"/><rect x="4" y="9" width="3" height="2" fill="#245c37"/><rect x="9" y="9" width="3" height="2" fill="#245c37"/><rect x="4" y="3" width="3" height="2" fill="#f19bce"/><rect x="2" y="5" width="6" height="3" fill="#f19bce"/><rect x="4" y="8" width="3" height="1" fill="#f19bce"/><rect x="3" y="5" width="2" height="1" fill="#ffcfe8"/><rect x="4" y="5" width="2" height="2" fill="#ffd76a"/><rect x="9" y="3" width="3" height="2" fill="#f19bce"/><rect x="8" y="5" width="6" height="3" fill="#f19bce"/><rect x="9" y="8" width="3" height="1" fill="#f19bce"/><rect x="12" y="5" width="2" height="1" fill="#ffcfe8"/><rect x="10" y="5" width="2" height="2" fill="#ffd76a"/></svg>';
+const cellEls={};
+const isHedge=(r,c)=> grid[r][c]==='#' || typeof grid[r][c]==='number';
+const isMoon =(r,c)=> grid[r][c]==='*';
+const isSun  =(r,c)=> grid[r][c]==='s';
+const isPath =(r,c)=> grid[r][c]===N;
+
+function loadLevel(i){ li=i; const L=LEVELS[i];
+  grid=L.grid; solutionData=L.solution; R=grid.length; C=grid[0].length;
+  states={}; celebrated=false; document.getElementById('shareBtn').style.display='none';
+  buildBoard(); buildTabs(); render(); }
+function buildTabs(){ const t=document.getElementById('tabs'); t.innerHTML='';
+  LEVELS.forEach((L,i)=>{ const b=document.createElement('button');
+    b.className='tab'+(i===li?' active':'')+(L.done?' done':'');
+    b.innerHTML=`${L.tierName}<span class="n">${L.size[0]}×${L.size[1]}</span>`;
+    b.addEventListener('click',()=>loadLevel(i)); t.appendChild(b); }); }
+function buildBoard(){
+  board.className='board'; board.innerHTML=''; board.style.gridTemplateColumns=`repeat(${C},1fr)`;
+  for(const k in cellEls) delete cellEls[k];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const el=document.createElement('div'), key=r+','+c; cellEls[key]=el;
+    if(typeof grid[r][c]==='number'){ el.className='cell hedge stone'; el.innerHTML=STONE+'<span class="num">'+grid[r][c]+'</span>'; }
+    else if(grid[r][c]==='#'){ el.className='cell hedge bush'; el.innerHTML=BUSH; }
+    else if(isMoon(r,c)){ el.className='cell moon'; el.innerHTML=MOON; }
+    else if(isSun(r,c)){ el.className='cell sun'; el.innerHTML=SUN; }
+    else if(typeof grid[r][c]==='string'&&grid[r][c][0]==='t'){ el.className='cell twin'; el.innerHTML=TWIN; }
+    else{ el.className='cell path'; el.innerHTML=FLY+PEB; el.addEventListener('click',()=>tap(r,c)); }
+    board.appendChild(el);
+  } }
+function tap(r,c){ const key=r+','+c, cur=states[key]||'empty';
+  if(tool==='fly') states[key]= cur==='fly'?'empty':'fly'; else states[key]= cur==='pebble'?'empty':'pebble';
+  celebrated=false; document.getElementById('shareBtn').style.display='none'; render(); }
+function hRun(r,c){const cs=[[r,c]];let n=c-1;while(n>=0&&!isHedge(r,n)){cs.push([r,n]);n--;}n=c+1;while(n<C&&!isHedge(r,n)){cs.push([r,n]);n++;}return cs;}
+function vRun(r,c){const cs=[[r,c]];let n=r-1;while(n>=0&&!isHedge(n,c)){cs.push([n,c]);n--;}n=r+1;while(n<R&&!isHedge(n,c)){cs.push([n,c]);n++;}return cs;}
+const flyKeys=()=>Object.keys(states).filter(k=>states[k]==='fly');
+function render(){
+  const litH={}, litV={}, conflict=new Set(), fset=new Set(flyKeys());
+  for(const key of fset){ const [r,c]=key.split(',').map(Number);
+    for(const[br,bc]of hRun(r,c)){ const k=br+','+bc; litH[k]=true; if((br!==r||bc!==c)&&fset.has(k)){conflict.add(key);conflict.add(k);} }
+    for(const[br,bc]of vRun(r,c)){ const k=br+','+bc; litV[k]=true; if((br!==r||bc!==c)&&fset.has(k)){conflict.add(key);conflict.add(k);} } }
+  const adj=(r,c)=>{let n=0;for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<R&&nc>=0&&nc<C&&fset.has(nr+','+nc))n++;}return n;};
+  let dark=0, scorched=0, sunHalf=0, clueDone=0, clueTot=0, clueOver=false;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const key=r+','+c, el=cellEls[key], lit=!!(litH[key]||litV[key]);
+    if(isPath(r,c)){ const stt=states[key]||'empty';
+      el.classList.toggle('fly-on', stt==='fly'); el.classList.toggle('peb-on', stt==='pebble');
+      el.classList.toggle('conflict', conflict.has(key)); el.classList.toggle('lit', lit && !conflict.has(key));
+      if(!lit) dark++;
+    } else if(isMoon(r,c)){ el.classList.toggle('scorched', lit); if(lit) scorched++;
+    } else if(isSun(r,c)){ const rl=!!litH[key], cl=!!litV[key];
+      el.classList.toggle('row-lit', rl); el.classList.toggle('col-lit', cl); el.classList.toggle('open', rl&&cl);
+      if(!(rl&&cl)) sunHalf++;
+    } else if(typeof grid[r][c]==='number'){ clueTot++; const n=adj(r,c), want=grid[r][c];
+      el.classList.toggle('ok', n===want); el.classList.toggle('over', n>want);
+      if(n>want) clueOver=true; if(n===want) clueDone++; }
+  }
+  let twinBad=0, twinSplit=0; { const pairs={};
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++){const v=grid[r][c]; if(typeof v==='string'&&v[0]==='t'){(pairs[v]=pairs[v]||[]).push([r,c]);}}
+    for(const id in pairs){ const cs=pairs[id]; if(cs.length!==2) continue; const A=cs[0],B=cs[1];
+      const sA=new Set(),sB=new Set();
+      for(const[br,bc]of hRun(A[0],A[1]))sA.add(br+','+bc); for(const[br,bc]of vRun(A[0],A[1]))sA.add(br+','+bc);
+      for(const[br,bc]of hRun(B[0],B[1]))sB.add(br+','+bc); for(const[br,bc]of vRun(B[0],B[1]))sB.add(br+','+bc);
+      let shared=false; for(const k of fset){ if(sA.has(k)&&sB.has(k)){shared=true;break;} }
+      const litA=!!(litH[A[0]+','+A[1]]||litV[A[0]+','+A[1]]), litB=!!(litH[B[0]+','+B[1]]||litV[B[0]+','+B[1]]);
+      const split=litA&&litB&&!shared; if(!shared){twinBad++; if(split)twinSplit++;}
+      for(const t of cs){ const el=cellEls[t[0]+','+t[1]]; if(el){ el.classList.toggle('twin-done',shared); el.classList.toggle('twin-split',split);} }
+    } }
+  const won = dark===0 && scorched===0 && sunHalf===0 && twinBad===0 && conflict.size===0 && !clueOver && clueDone===clueTot;
+  const st=document.getElementById('status');
+  if(won){ st.className='status win'; st.innerHTML=`<b>The garden's aglow!</b> Every path lit and every bloom answered — ${fset.size} lanterns.`; if(!celebrated) wake(); }
+  else if(scorched>0){ st.className='status err'; st.innerHTML=`<b>A moonflower's caught in the light.</b> It only opens in the dark — keep every one fully shaded.`; }
+  else if(conflict.size>0){ st.className='status err'; st.innerHTML=`<b>Two lanterns share a beam.</b> No lantern may rest where another's light reaches — move the red ones apart.`; }
+  else if(clueOver){ st.className='status err'; st.innerHTML=`<b>Too many lanterns by a stone.</b> A red number has more lanterns at its sides than it allows.`; }
+  else if(twinSplit>0){ st.className='status err'; st.innerHTML=`<b>A twinflower pair is split.</b> Both blooms are lit, but by different lanterns — a single lantern must reach both.`; }
+  else if(sunHalf>0){ st.className='status'; st.innerHTML=`<b>${sunHalf}</b> sunflower${sunHalf!==1?'s':''} not yet crossed — each needs a lantern on its <b>row</b> and one on its <b>column</b>.${dark?` · ${dark} still dark.`:''}`; }
+  else if(twinBad>0){ st.className='status'; st.innerHTML=`<b>${twinBad}</b> twinflower pair${twinBad!==1?'s':''} not yet linked — one lantern must light both blooms.`; }
+  else{ st.className='status'; st.innerHTML=`<b>${dark}</b> patch${dark!==1?'es':''} still in shade${clueTot?` · ${clueDone}/${clueTot} stones matched`:''}.`; }
+}
+function wake(){ celebrated=true; LEVELS[li].done=true;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){ const el=cellEls[r+','+c];
+    if(isMoon(r,c)||isSun(r,c)||el.classList.contains('lit')||el.classList.contains('fly-on')){
+      el.style.setProperty('--d',((r+c)*70)+'ms'); el.classList.remove('awake'); void el.offsetWidth; el.classList.add('awake'); } }
+  const tab=document.querySelectorAll('.tab')[li]; if(tab) tab.classList.add('done');
+  document.getElementById('shareBtn').style.display=''; }
+function shareText(){
+  let out=`Lantern · ${LEVELS[li].tierName}\n`; const fset=new Set(flyKeys());
+  for(let r=0;r<R;r++){ let row='';
+    for(let c=0;c<C;c++){ const key=r+','+c;
+      if(isHedge(r,c)) row+='🌳'; else if(isMoon(r,c)) row+='🌙'; else if(isSun(r,c)) row+='🌻'; else if(typeof grid[r][c]==='string'&&grid[r][c][0]==='t') row+='🌸';
+      else if(fset.has(key)) row+='🏮'; else row+='🟩'; }
+    out+=row+'\n'; }
+  return out+`${fset.size} lanterns`; }
+
+function isoToday(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function grow(seed, label){
+  const st=document.getElementById('status'); st.className='status';
+  board.className='board busy'; board.innerHTML='<span class="pip"></span>Growing the garden…';
+  document.getElementById('genBtn').disabled=true; document.getElementById('rndBtn').disabled=true;
+  document.getElementById('tabs').innerHTML='';
+  setTimeout(()=>{
+    try{ const day=generateDay(seed);
+      LEVELS=['easy','medium','hard'].map(t=>({ ...day.levels[t], tierName:NAME[t], done:false }));
+      document.getElementById('seedline').innerHTML=`Grown from <b>${label}</b> · seed ${seed} · same input → same gardens`;
+      loadLevel(0);
+    }catch(e){ board.className='board'; st.className='status err'; st.innerHTML=`<b>Couldn't grow that set.</b> Try Grow again or pick another date.`; }
+    document.getElementById('genBtn').disabled=false; document.getElementById('rndBtn').disabled=false;
+  }, 40);
+}
+function growFromDate(){ const d=document.getElementById('dateInput').value||isoToday(); grow(hashSeed('lantern|'+d), d); }
+function growRandom(){ const s=(Math.random()*4294967296)>>>0; grow(s, 'a random seed'); }
+
+document.getElementById('seg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  tool=b.dataset.tool; document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b)); });
+document.getElementById('resetBtn').addEventListener('click',()=>{ if(!LEVELS.length)return; states={}; celebrated=false; document.getElementById('shareBtn').style.display='none'; buildBoard(); render(); });
+document.getElementById('solveBtn').addEventListener('click',()=>{ if(!LEVELS.length)return; states={}; for(const[r,c]of solutionData) states[r+','+c]='fly'; celebrated=false; render(); });
+document.getElementById('shareBtn').addEventListener('click',async()=>{ const txt=shareText();
+  try{ await navigator.clipboard.writeText(txt); }catch(e){}
+  const t=document.getElementById('toast'); t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); });
+document.getElementById('genBtn').addEventListener('click',growFromDate);
+document.getElementById('rndBtn').addEventListener('click',growRandom);
+
+document.getElementById('dateInput').value=isoToday();
+grow(hashSeed('lantern|'+isoToday()), isoToday());
+
+/* ── EXPORT ─────────────────────────────────────────────────────────────
+   Emits the level-pack shape lantern.html consumes: one entry per tier,
+   each carrying grid, solution and stats. Seed namespace is "lantern|<date>"
+   so a date here always reproduces the same puzzle in the game.
+   ─────────────────────────────────────────────────────────────────────── */
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const date = document.getElementById('dateInput').value || isoToday();
+  const day = {};
+  for (const tier of ['easy','medium','hard']) {
+    const l = levelForTier('lantern|'+date, tier);
+    day[tier] = { grid:l.grid, solution:l.solution, stats:l.stats };
+  }
+  const txt = JSON.stringify({ [date]: day }, null, 2);
+  try { await navigator.clipboard.writeText(txt); } catch(e) {}
+  const st = document.getElementById('status');
+  st.className = 'status win';
+  st.innerHTML = `<b>Level pack for ${date} copied.</b> Paste into the PACK object in lantern.html.`;
+  const t = document.getElementById('toast');
+  t.textContent = 'Level pack copied!';
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600);
+});
+</script>
+</body>
+</html>

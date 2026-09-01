@@ -1,0 +1,1258 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Lantern</title>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     LANTERN — player-facing daily puzzle
+     Built to Puzzlr's design system. Tokens, layout constants and motion
+     primitives are taken from the dailymail tenant theme and the saved
+     Word Between bundle; see lantern-tokens.css for the annotated source.
+     Values inferred from screenshots are marked [S] in comments.
+     ══════════════════════════════════════════════════════════════════════ -->
+
+<style>
+/* Puzzlr's webfonts, as declared in their bundle */
+@font-face{font-family:"Inter";src:url("https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2") format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Literata";src:url("https://fonts.gstatic.com/s/literata/v40/or3hQ6P12-iJxAIgLYTwJrUXnTPm.woff2") format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+
+/* ── tenant theme (dailymail), verbatim ────────────────────────────────── */
+:root{
+  --background:oklch(1 0 0); --foreground:oklch(0 0 0);
+  --card:oklch(0.9158 0 89.9); --popover:oklch(0.98 0 0);
+  --primary:oklch(0.448 0.1751 259.2); --secondary:oklch(0.3211 0 89.9);
+  --muted:oklch(0.97 0 0); --muted-foreground:oklch(0.32 0 0);
+  --accent:oklch(0.448 0.1751 259.2);
+  --destructive:oklch(0.5505 0.2155 25);
+  --border:oklch(0.85 0 0); --ring:oklch(0.448 0.1751 259.2);
+  --radius:0.625rem;
+  --font-body:"Inter",system-ui,sans-serif;
+  --font-heading:"Literata",system-ui,sans-serif;
+  --font-heading-weight:700;
+  /* sibling games, for cross-promo tiles */
+  --game-color-connect-surface:oklch(0.7456 0.1326 278.4);
+  --game-guessr-surface:oklch(0.871 0.0965 77.7);
+}
+:root.dark{
+  --background:oklch(0.15 0.01 0); --foreground:oklch(1 0 0);
+  --card:oklch(0.2 0.01 0); --popover:oklch(0.23 0.01 0);
+  --muted:oklch(0.269 0 0); --muted-foreground:oklch(0.745 0 0);
+  --border:oklch(0.3 0.01 0); --ring:oklch(0.448 0.1751 259.2);
+  --destructive:oklch(0.65 0.25 25);
+}
+
+/* ── Lantern's triad — formatted for their auto-generated tenant theme ─── */
+:root{
+  --game-lantern-surface:oklch(0.7456 0.1326 278.4);
+  --game-lantern-detail:oklch(0.4099 0.1487 273.6);
+  --game-lantern-accent:oklch(0.7456 0.1326 278.4);
+  --game-lantern-on-surface:oklch(0 0 0);
+  --game-lantern-on-detail:oklch(1 0 0);
+  --game-lantern-on-accent:oklch(0 0 0);
+}
+/* internal aliases, mirroring their --_accent pattern */
+:where(:root){
+  --_surface:var(--game-lantern-surface); --_detail:var(--game-lantern-detail);
+  --_accent:var(--game-lantern-accent);   --_on-detail:var(--game-lantern-on-detail);
+  --_on-accent:var(--game-lantern-on-accent);
+}
+/* board palette — glow lifted from their registered amber (Guessr/Trace),
+   hedge from their registered green (Timeline). No new hues. */
+:where(:root){
+  --glow:oklch(0.85 0.12 90);
+  --glow-wash:oklch(0.92 0.08 88);
+  --glow-deep:oklch(0.5 0.08 85);
+  --hedge:oklch(0.3398 0.1102 142.7);
+  --hedge-ink:oklch(1 0 0);
+  --lit:color-mix(in srgb,var(--glow) 18%,var(--background));
+  --nav-band:color-mix(in oklch,var(--_surface) 50%,transparent);
+  --root-tint:color-mix(in srgb,var(--_surface) 30%,var(--background));
+}
+:root.dark{ --lit:color-mix(in oklch,var(--glow) 26%,var(--background)); }
+
+/* ── base ─────────────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overscroll-behavior:none}
+body{
+  font-family:var(--font-body);font-weight:500;
+  background:var(--root-tint);color:var(--foreground);
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+
+#app{
+  min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  text-align:center;position:relative;overflow-x:hidden;
+}
+.screen{display:none;width:100%;flex:1;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+
+.content{width:100%;max-width:25rem;margin-inline:auto;padding:1rem 1rem 5rem;
+  display:flex;flex-direction:column;align-items:center;gap:.75rem}
+
+/* ── type ─────────────────────────────────────────────────────────────── */
+.display{font-family:var(--font-heading);font-weight:900;font-size:2.25rem;line-height:1.1;color:var(--_detail)}
+.h1{font-family:var(--font-heading);font-weight:700;font-size:1.875rem;line-height:1.2}
+.h2{font-size:1.125rem;font-weight:700}
+.lede{font-size:1.0625rem;line-height:1.55}
+.small{font-size:.875rem}
+.muted{color:var(--muted-foreground)}
+.eyebrow{font-family:var(--font-heading);font-weight:700;font-size:.75rem;
+  text-transform:uppercase;letter-spacing:.05em}
+.figure{font-family:var(--font-heading);font-weight:700;font-size:2.25rem;
+  font-variant-numeric:tabular-nums;line-height:1}
+
+/* ── buttons ──────────────────────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  font-size:1rem;font-weight:700;padding:.875rem 1.5rem;border-radius:999px;
+  border:1px solid transparent;transition:all .2s}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.btn--start{background:oklch(0.19 0 0);color:#fff}
+.btn--primary{background:var(--_detail);color:var(--_on-detail)}
+.btn--outline{background:var(--background);color:var(--foreground);border-color:var(--border)}
+.btn--block{width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* board action pair — the one raised treatment in their system [S] */
+.btnrow{display:flex;gap:.75rem;width:100%}
+.btn--board{flex:1;padding:.75rem 1rem;
+  background:color-mix(in oklch,var(--_surface) 22%,var(--background));
+  color:var(--muted-foreground);
+  border-color:color-mix(in oklch,var(--_surface) 45%,var(--background))}
+.btn--boardPrimary{background:var(--_accent);color:var(--_on-accent);
+  border-color:color-mix(in oklch,var(--_detail) 45%,var(--_accent));
+  box-shadow:0 3px 0 color-mix(in oklch,var(--_detail) 55%,var(--_accent))}
+.btn--boardPrimary:active{transform:translateY(2px);
+  box-shadow:0 1px 0 color-mix(in oklch,var(--_detail) 55%,var(--_accent))}
+.textbtn{font-weight:500;color:var(--muted-foreground);display:inline-flex;
+  align-items:center;gap:.375rem;padding:.5rem}
+
+/* ── nav ──────────────────────────────────────────────────────────────── */
+.navband{position:relative;isolation:isolate;width:100%}
+.navband::before{content:"";position:absolute;inset:0;left:-100vw;right:-100vw;
+  z-index:-1;background:var(--nav-band);border-bottom:1px solid var(--_surface)}
+.nav{position:relative;z-index:40;display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;width:100%;max-width:32rem;margin-inline:auto;padding:4px .5rem}
+.nav__l{display:flex;align-items:center;gap:.25rem;min-width:0}
+.nav__m{display:flex;justify-content:center}
+.nav__r{display:flex;justify-self:end}
+.timer{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;
+  width:40px;height:40px;border-radius:25px;background:var(--muted);
+  border:1px solid var(--_surface);transition:all .2s}
+.iconbtn:active{transform:scale(.95)}
+.iconbtn--bare{background:none;border:0;width:34px;height:34px}
+
+/* ── board ────────────────────────────────────────────────────────────── */
+.board{display:grid;gap:1px;background:var(--border);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;width:100%;
+  box-shadow:0 3px 0 var(--border);touch-action:manipulation;user-select:none}
+.cell{aspect-ratio:1;background:var(--background);display:grid;place-items:center;
+  position:relative;transition:background-color .15s;image-rendering:pixelated}
+.cell--lit{background:var(--lit)}
+.cell--bad{background:color-mix(in oklch,var(--destructive) 18%,var(--background))}
+.spr{width:100%;height:100%;display:block;image-rendering:pixelated}
+
+/* pixel art cell types */
+.cell--bush{overflow:hidden}
+.cell--bush .spr{width:100%;height:100%}
+.cell--stone{overflow:hidden;position:relative}
+.cell--stone .spr{width:100%;height:100%}
+.cell--stone .clue{position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);
+  font-family:var(--font-heading);font-weight:700;
+  font-size:clamp(.85rem,4.2vw,1.2rem);color:#3a4a50;line-height:1;pointer-events:none}
+.cell--stone.clue-ok .clue{color:#2a7a3e}
+.cell--stone.clue-over .clue{color:oklch(0.86 0.16 25)}
+
+/* pixel flowers */
+.cell--moon .spr{width:96%;height:96%}
+.cell--moon.cell--bad .spr{filter:hue-rotate(320deg) saturate(1.4)}
+.cell--sun .axis{position:absolute;background:rgba(200,170,40,.10);z-index:1}
+.cell--sun .axis.h{left:0;right:0;top:50%;height:16%;transform:translateY(-50%)}
+.cell--sun .axis.v{top:0;bottom:0;left:50%;width:16%;transform:translateX(-50%)}
+.cell--sun.sun-row-lit .axis.h{background:rgba(245,197,24,.35)}
+.cell--sun.sun-col-lit .axis.v{background:rgba(245,197,24,.35)}
+.cell--sun .spr{position:relative;z-index:2;width:98%;height:98%;
+  filter:saturate(.7) brightness(.85);transition:filter .3s}
+.cell--sun.sun-open .spr{filter:saturate(1.15) brightness(1.1)
+  drop-shadow(0 0 4px rgba(245,197,24,.6))}
+.cell--twin .spr{width:96%;height:96%;filter:saturate(.6) brightness(.9);transition:filter .3s}
+.cell--twin.twin-done .spr{filter:saturate(1.15) brightness(1.1)
+  drop-shadow(0 0 4px rgba(240,150,200,.6))}
+.twinid{position:absolute;right:3px;bottom:1px;font-size:.5625rem;font-weight:700;
+  color:var(--muted-foreground)}
+
+/* flower tooltips */
+.cell--flower{cursor:pointer}
+.flower-tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+  white-space:nowrap;font-family:var(--font-heading);font-weight:700;
+  font-size:.6875rem;color:var(--muted-foreground);line-height:1.3;
+  padding:2px 6px 3px;border-radius:4px;z-index:20;pointer-events:none;
+  background:color-mix(in srgb,var(--background) 85%,transparent);
+  opacity:0;transition:opacity .15s}
+.cell--flower.tip-on .flower-tip{opacity:1}
+
+/* board-level hint overlays */
+.board{position:relative}
+.hint-overlay{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:visible}
+.hint-line{position:absolute;pointer-events:none}
+/* sunflower lines grow outward */
+.hint-line--h{height:2px;transform:translateY(-50%);
+  background:repeating-linear-gradient(90deg,var(--glow) 0 4px,transparent 4px 7px);
+  animation:hGrow var(--dur,.3s) ease-out forwards}
+.hint-line--v{width:2px;transform:translateX(-50%);
+  background:repeating-linear-gradient(180deg,var(--glow) 0 4px,transparent 4px 7px);
+  animation:vGrow var(--dur,.3s) ease-out forwards}
+@keyframes hGrow{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes vGrow{from{clip-path:inset(50% 0 50% 0)}to{clip-path:inset(0 0 0 0)}}
+/* twinflower L-shaped lines */
+.hint-line--twin-seg{height:2px;transform-origin:0 50%;
+  background:repeating-linear-gradient(90deg,rgba(241,155,206,.7) 0 4px,transparent 4px 7px);
+  animation:segGrow var(--dur,.25s) var(--delay,0s) ease-out both}
+.hint-line--twin-seg.seg-v{width:2px;height:auto;transform-origin:50% 0;
+  background:repeating-linear-gradient(180deg,rgba(241,155,206,.7) 0 4px,transparent 4px 7px);
+  animation:segGrowV var(--dur,.25s) var(--delay,0s) ease-out both}
+@keyframes segGrow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes segGrowRev{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes segGrowV{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes segGrowVRev{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* pixel lantern */
+.cell .fly-spr{position:absolute;width:72%;height:72%;z-index:3;
+  filter:drop-shadow(0 0 3px rgba(255,200,60,.7)) drop-shadow(0 0 8px rgba(255,200,60,.5));
+  animation:place .2s cubic-bezier(.34,1.56,.64,1)}
+.cell--bad .fly-spr{filter:drop-shadow(0 0 3px rgba(224,86,61,.7)) drop-shadow(0 0 8px rgba(224,86,61,.5))}
+@keyframes place{from{transform:scale(.4);opacity:0}}
+@keyframes pulse{0%,100%{opacity:.85;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+
+/* ripple animation on solve */
+.cell.awake{animation:wake .9s var(--d,0ms) ease both}
+@keyframes wake{0%{transform:scale(1);filter:brightness(1) sepia(0)}45%{transform:scale(1.16);filter:brightness(1.3) sepia(0.3)}100%{transform:scale(1);filter:brightness(1) sepia(0)}}
+
+/* motion primitives, verbatim from their bundle */
+@keyframes shake{0%,to{transform:translate(0)}10%,30%,50%,70%,90%{transform:translate(-2px)}
+  20%,40%,60%,80%{transform:translate(2px)}}
+.animate-shake{animation:.6s shake}
+@keyframes celebrate{0%,to{transform:scale(1)}40%{transform:scale(1.08)}}
+.animate-celebrate{animation:.5s cubic-bezier(.34,1.56,.64,1) celebrate}
+
+/* ── cards ────────────────────────────────────────────────────────────── */
+.card{background:var(--background);border-radius:1rem;padding:1.5rem 1.25rem;
+  width:100%;box-shadow:0 1px 2px oklch(0 0 0/.06),0 1px 3px oklch(0 0 0/.04)}
+.tile{display:flex;align-items:center;gap:.625rem;padding:.75rem .875rem;
+  border-radius:var(--radius);background:var(--tile);color:oklch(0 0 0);
+  text-align:left;flex:1}
+.tile__n{font-family:var(--font-heading);font-weight:700;font-size:.9375rem}
+.tile__s{font-size:.8125rem;opacity:.8}
+.streak{display:grid;grid-template-columns:repeat(7,1fr)}
+.streak__d{display:flex;flex-direction:column;align-items:center;gap:.5rem;font-size:.875rem}
+.streak__o{width:34px;height:34px;border-radius:999px;background:var(--muted);
+  display:grid;place-items:center}
+.streak__o--on{background:var(--_detail);color:var(--_on-detail)}
+
+/* ── how to play ──────────────────────────────────────────────────────── */
+.howtop{display:flex;justify-content:flex-end;width:100%;max-width:25rem;padding:.5rem}
+.mini{display:grid;gap:1px;background:var(--border);border:1px solid var(--border);
+  border-radius:8px;overflow:hidden;margin-inline:auto}
+.mini .cell{font-size:.7rem}
+.dots{display:flex;gap:.5rem;justify-content:center}
+.dot{width:8px;height:8px;border-radius:999px;background:var(--border)}
+.dot--on{background:var(--_detail);width:22px}
+.rulerow{display:flex;align-items:center;gap:.75rem;text-align:left;
+  padding:.625rem 0;border-bottom:1px solid var(--border)}
+.rulerow:last-child{border-bottom:0}
+.rulechip{flex:0 0 42px;height:42px;border-radius:8px;background:var(--background);
+  border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;image-rendering:pixelated}
+.rulechip .spr{width:100%;height:100%}
+
+/* ── pause overlay ────────────────────────────────────────────────────── */
+.pause{position:fixed;inset:0;z-index:60;display:none;place-items:center;
+  background:color-mix(in srgb,var(--background) 88%,transparent);
+  backdrop-filter:blur(6px)}
+.pause.on{display:grid}
+
+/* ── settings sheet ───────────────────────────────────────────────────── */
+.scrim{position:fixed;inset:0;z-index:70;background:oklch(0 0 0/.4);opacity:0;
+  pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;
+  background:var(--popover);border-radius:1rem 1rem 0 0;padding:.75rem 1rem 2rem;
+  max-width:32rem;margin-inline:auto;transform:translateY(101%);
+  transition:transform .28s cubic-bezier(.32,.72,0,1);
+  box-shadow:0 -8px 32px oklch(0 0 0/.18)}
+.sheet.on{transform:translateY(0)}
+.sheet__grip{width:36px;height:4px;border-radius:999px;background:var(--border);
+  margin:0 auto .75rem}
+.row{display:flex;align-items:center;gap:.75rem;width:100%;padding:.875rem .25rem;
+  border-bottom:1px solid var(--border);text-align:left;font-size:1rem}
+.row:last-child{border-bottom:0}
+.row__t{flex:1}
+.sw{flex:0 0 44px;height:26px;border-radius:999px;background:var(--border);
+  position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
+  border-radius:999px;background:#fff;transition:transform .2s;
+  box-shadow:0 1px 2px oklch(0 0 0/.3)}
+.sw--on{background:var(--_detail)}
+.sw--on::after{transform:translateX(18px)}
+.seg{display:inline-flex;background:var(--muted);border-radius:999px;padding:3px}
+.seg button{font-size:.8125rem;font-weight:700;padding:.375rem .75rem;border-radius:999px}
+.seg button[aria-pressed="true"]{background:var(--_detail);color:var(--_on-detail)}
+
+/* ── archive ──────────────────────────────────────────────────────────── */
+.arow{display:flex;align-items:center;gap:.75rem;width:100%;padding:.875rem .25rem;
+  border-bottom:1px solid var(--border);text-align:left}
+.arow:last-child{border-bottom:0}
+.tick{flex:0 0 26px;height:26px;border-radius:999px;display:grid;place-items:center;
+  background:var(--muted);color:var(--muted-foreground)}
+.tick--on{background:var(--_detail);color:var(--_on-detail)}
+
+.toast{position:fixed;left:50%;bottom:1.75rem;z-index:90;transform:translate(-50%,1rem);
+  background:oklch(0.19 0 0);color:#fff;font-size:.875rem;font-weight:700;
+  padding:.625rem 1.125rem;border-radius:999px;opacity:0;transition:.22s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ══ START ══════════════════════════════════════════════════════════ -->
+  <section class="screen" id="s-start" style="background:var(--_surface);justify-content:center">
+    <div class="content" style="gap:1rem;padding-block:3rem">
+      <div id="mark-lg"></div>
+      <h1 class="display">Lantern</h1>
+      <p style="font-size:1rem">Light the garden</p>
+      <button class="btn btn--start btn--block" style="max-width:18rem" data-go="play">Play</button>
+      <p class="small" style="font-weight:700" id="start-date"></p>
+    </div>
+  </section>
+
+  <!-- ══ HOW TO PLAY ════════════════════════════════════════════════════ -->
+  <section class="screen" id="s-howto" style="background:var(--background)">
+    <div class="howtop"><button class="textbtn" id="skip">Skip</button></div>
+    <div class="content" style="gap:1.25rem;justify-content:center;flex:1">
+      <h2 class="h1" id="ht-title"></h2>
+      <p class="lede" id="ht-body" style="max-width:20rem"></p>
+      <div id="ht-visual" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:.75rem"></div>
+      <div class="dots" id="ht-dots"></div>
+      <button class="btn btn--primary btn--block" style="max-width:18rem" id="ht-next" disabled>Solve to continue</button>
+    </div>
+  </section>
+
+  <!-- ══ PLAY ═══════════════════════════════════════════════════════════ -->
+  <section class="screen" id="s-play" style="background:var(--background)">
+    <div class="navband">
+      <nav class="nav" aria-label="Game navigation">
+        <div class="nav__l">
+          <button class="iconbtn iconbtn--bare" id="pauseBtn" aria-label="Pause">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 9v6M14 9v6"/></svg>
+          </button>
+          <span class="timer" id="timer">00:00</span>
+        </div>
+        <div class="nav__m" id="mark-sm"></div>
+        <div class="nav__r">
+          <button class="iconbtn" id="menuBtn" aria-label="Settings">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+    <div class="content" style="gap:1rem;padding-top:1rem">
+      <p class="small muted" id="hud">Light every square. No lantern may see another.</p>
+      <div class="board" id="board"></div>
+      <div class="btnrow">
+        <button class="btn btn--board btn--boardPrimary" id="clearBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7l-4-4 9-9 8 8z"/><path d="m14 5 5 5"/></svg>
+          Clear
+        </button>
+        <button class="btn btn--board btn--boardPrimary" id="hintBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+          Hint <span style="font-weight:500">(+30s)</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ COMPLETED ══════════════════════════════════════════════════════ -->
+  <section class="screen" id="s-done">
+    <div class="howtop"><button class="textbtn" data-go="play">Back to puzzle
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button></div>
+    <div class="content" style="gap:.75rem">
+      <div id="mark-done"></div>
+      <p class="eyebrow" id="done-id"></p>
+      <h2 class="h1" id="done-title" style="margin-bottom:.25rem">Level Completed!</h2>
+
+      <div class="card">
+        <p class="small" style="text-transform:uppercase">Time</p>
+        <p class="figure" id="done-time" style="margin:.25rem 0 .5rem">00:00</p>
+        <p id="done-band" style="margin-bottom:1.25rem">Way ahead of the curve</p>
+        <button class="btn btn--primary btn--block" id="shareBtn" style="margin-bottom:.75rem">Share</button>
+        <button class="btn btn--outline btn--block">Sign up for the newsletter</button>
+      </div>
+
+      <p class="small" id="countdown" style="margin:.25rem 0"></p>
+
+      <div class="card">
+        <h3 class="h2" style="margin-bottom:.875rem">More games</h3>
+        <div class="btnrow">
+          <button class="tile" style="--tile:var(--game-guessr-surface)">
+            <span><span class="tile__n">Trace</span><br><span class="tile__s">Can you beat the clock?</span></span>
+          </button>
+          <button class="tile" style="--tile:var(--game-color-connect-surface)">
+            <span><span class="tile__n">Relink</span><br><span class="tile__s">Find the imposters</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="h2" style="margin-bottom:1rem" id="streak-title">1-day streak</h3>
+        <div class="streak" id="streak"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ ARCHIVE ════════════════════════════════════════════════════════ -->
+  <section class="screen" id="s-archive" style="background:var(--background)">
+    <div class="navband"><nav class="nav">
+      <div class="nav__l"><button class="textbtn" data-go="play">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Back</button></div>
+      <div class="nav__m"><span style="font-family:var(--font-heading);font-weight:700">Archive</span></div>
+      <div class="nav__r"></div>
+    </nav></div>
+    <div class="content"><div id="archive" style="width:100%"></div></div>
+  </section>
+
+  <!-- ══ PAUSE ══════════════════════════════════════════════════════════ -->
+  <div class="pause" id="pause">
+    <div style="display:grid;gap:1.25rem;justify-items:center;padding:2rem">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground)"><path d="M10.7 5.1A11 11 0 0 1 21 12c-.5 1-1.2 2-2 2.9M6.6 6.6A11 11 0 0 0 3 12c1.7 3.4 5 6 9 6 1.3 0 2.5-.3 3.6-.7"/><path d="m2 2 20 20"/></svg>
+      <h2 class="h1">Paused</h2>
+      <p class="muted">Your garden is waiting.</p>
+      <button class="btn btn--primary" id="resumeBtn" style="min-width:12rem">Resume</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SHEET ════════════════════════════════════════════════════════════ -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+  <div class="sheet__grip"></div>
+  <button class="row" id="r-howto">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg>
+    <span class="row__t">How to play</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground)"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+  <button class="row" id="r-archive">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span class="row__t">Archive</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground)"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+  <div class="row">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+    <span class="row__t">Sound</span>
+    <button class="sw" id="sw-sound" aria-label="Sound"></button>
+  </div>
+  <div class="row">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+    <span class="row__t">Dark mode</span>
+    <button class="sw" id="sw-dark" aria-label="Dark mode"></button>
+  </div>
+  <div class="row">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+    <span class="row__t">Puzzle size<br><span class="small muted">Prototype only — not in the live product</span></span>
+    <span class="seg" id="seg-tier">
+      <button data-tier="easy">6×6</button>
+      <button data-tier="medium" aria-pressed="true">7×7</button>
+      <button data-tier="hard">8×8</button>
+    </span>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied</div>
+
+<script>
+"use strict";
+
+/* ════════════════════════════════════════════════════════════════════════
+   LEVEL PACK
+   Generated by the Lantern Studio generator (seed "lantern|<date>"), every
+   level verified to have exactly one solution.
+     '#'        hedge — blocks light, no lantern
+     number     hedge with a clue — touches exactly n lanterns
+     null       path — a lantern may go here
+     '*'        moonflower — must stay in darkness
+     's'        sunflower — needs light on both axes
+     't1'/'t2'  twinflower pair — both lit, sharing one lantern
+   ════════════════════════════════════════════════════════════════════════ */
+const PACK = {"2026-08-12":{"easy":{"grid":[[2,null,null,null,null,null],[null,null,null,null,null,null],[null,2,null,null,null,null],[null,null,null,null,null,null],["#",null,null,null,null,null],[null,null,"#",null,0,"*"]],"solution":[[0,1],[1,0],[2,2],[3,1],[4,3],[5,0]],"stats":{"hedges":5,"stones":3,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":6,"unique":true}},"medium":{"grid":[["#",null,null,null,null,null,null],["t1",3,null,"#",null,"*",null],[null,null,"#",null,null,3,null],[null,null,null,1,null,null,null],[null,null,null,null,"t1",null,null],[null,null,null,null,null,null,null],["s",null,null,null,null,null,null]],"solution":[[0,1],[1,2],[2,1],[2,4],[2,6],[3,2],[3,5],[4,0],[6,3]],"stats":{"hedges":6,"stones":3,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}},"hard":{"grid":[["*",null,null,null,"#","#","*","#"],[null,null,null,null,null,null,null,null],[1,null,null,2,null,null,null,null],["t1",null,null,2,null,null,null,"#"],[null,"s",null,null,null,null,2,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,"t1",null],[null,null,"#",null,"#","#",null,null]],"solution":[[1,3],[2,1],[2,4],[3,2],[3,5],[4,3],[4,7],[5,6],[6,0]],"stats":{"hedges":11,"stones":4,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}}},"2026-08-13":{"easy":{"grid":[[null,null,null,null,null,null],[null,null,null,3,null,null],[null,null,null,null,null,null],[null,null,null,null,"#",null],["*",null,null,null,null,"#"],[null,null,"#",null,null,null]],"solution":[[0,3],[1,2],[1,4],[2,5],[3,3],[5,1],[5,4]],"stats":{"hedges":4,"stones":1,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,2,null,null,"t1","#",null],[null,"#",null,null,null,null,null],[null,"#",null,null,null,null,"#"],[null,null,null,null,null,"*",null],[null,null,null,null,null,null,null],[null,null,null,"#",null,1,null],["s",null,null,null,null,null,"t1"]],"solution":[[0,0],[0,2],[1,6],[2,3],[4,1],[5,6],[6,4]],"stats":{"hedges":7,"stones":2,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":7,"unique":true}},"hard":{"grid":[[2,null,null,"t1",null,2,null,null],[null,null,0,null,"#",null,null,null],[null,null,null,null,null,null,null,null],[null,"#",null,null,null,null,"t1",null],[null,null,null,"s",null,null,"#",null],[null,null,"*",null,"#","#",null,null],[2,null,null,1,null,null,null,null],[null,null,null,null,null,null,null,"#"]],"solution":[[0,1],[0,6],[1,0],[1,5],[2,7],[3,3],[4,4],[5,6],[6,1],[6,4],[7,0]],"stats":{"hedges":11,"stones":5,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":11,"unique":true}}},"2026-08-14":{"easy":{"grid":[[2,null,null,null,null,null],[null,null,null,null,1,null],[null,null,2,null,null,null],[null,null,null,null,null,null],[null,null,"#",null,null,null],[null,null,"*",null,"#",null]],"solution":[[0,1],[1,0],[1,5],[2,3],[3,2],[4,4]],"stats":{"hedges":5,"stones":3,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":6,"unique":true}},"medium":{"grid":[[null,2,null,null,null,null,null],[null,null,null,null,"*","#",null],[null,null,null,null,null,null,"t1"],[1,null,null,null,null,null,"#"],[null,null,null,null,"#",null,"s"],[null,"t1",null,null,null,null,null],[null,null,null,"#",null,null,"#"]],"solution":[[0,0],[0,2],[1,6],[2,1],[3,3],[4,0],[4,5],[5,6],[6,4]],"stats":{"hedges":7,"stones":2,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}},"hard":{"grid":[[null,"*","#","#",null,null,null,null],[null,null,"#",null,null,3,null,null],[null,null,null,"#",null,null,null,"#"],[null,"t1",null,null,null,null,null,null],["#",null,"s",null,null,null,2,null],[null,null,null,null,"t1","#",null,null],[null,null,null,null,null,null,null,null],[null,0,null,null,null,null,0,null]],"solution":[[0,5],[1,0],[1,3],[1,6],[2,2],[2,5],[3,4],[4,3],[4,7],[5,0],[5,6],[6,5]],"stats":{"hedges":11,"stones":4,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":12,"unique":true}}},"2026-08-15":{"easy":{"grid":[[null,null,null,null,null,null],[null,"*",null,null,null,null],[null,null,null,null,null,null],[null,null,null,"#",2,null],[null,null,3,null,"#",null],[null,null,null,null,null,"#"]],"solution":[[0,3],[2,4],[3,2],[3,5],[4,0],[4,3],[5,2]],"stats":{"hedges":5,"stones":2,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,null,null,null,null,"t1",null],[null,null,null,1,"t1",null,null],[null,"*",null,null,null,"#",null],[null,1,null,null,null,null,null],[null,null,null,"#",null,null,null],[1,"#","#",null,null,null,null],[null,null,null,"s",null,null,null]],"solution":[[0,0],[1,2],[1,5],[2,6],[3,3],[4,1],[4,4],[5,3],[6,0]],"stats":{"hedges":7,"stones":3,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}},"hard":{"grid":[[null,null,null,null,null,null,null,null],[1,null,null,null,null,null,null,"#"],[1,null,1,null,"*","*",null,null],[null,null,null,null,null,null,"#",null],[null,null,null,null,"#",null,null,null],["t1",null,null,null,null,null,1,null],[null,null,"#",null,null,null,0,null],[null,null,null,"t1","s",null,null,null]],"solution":[[0,0],[1,6],[2,1],[3,3],[3,7],[4,6],[5,2],[6,4],[7,0]],"stats":{"hedges":9,"stones":5,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}}},"2026-08-16":{"easy":{"grid":[[null,null,null,"#",null,null],[null,2,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,"#",null,null,null,"*"],[null,null,"#",null,null,null]],"solution":[[0,1],[0,4],[1,2],[2,0],[3,1],[5,1],[5,3]],"stats":{"hedges":4,"stones":1,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,"t1",null,null,null,null,"#"],[null,null,null,null,"#",null,"*"],[null,"s",null,null,null,null,null],[null,null,null,null,null,null,0],[null,1,null,null,null,"#",null],[null,null,null,null,null,"*",null],[null,null,null,"t1","#",null,null]],"solution":[[0,3],[1,1],[2,5],[3,2],[4,0],[4,4],[6,1],[6,6]],"stats":{"hedges":6,"stones":2,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":8,"unique":true}},"hard":{"grid":[[null,null,null,null,null,null,null,null],[1,null,null,null,null,1,null,null],[null,null,null,null,"t1",null,null,"#"],["#",null,null,null,1,"*",null,null],[null,null,null,null,"#","#",null,null],[null,"t1",null,null,null,"*",null,null],[null,null,null,null,"s",null,null,"#"],[null,null,null,null,null,null,"#",null]],"solution":[[0,0],[1,2],[1,6],[2,1],[3,3],[4,7],[6,0],[7,4],[7,7]],"stats":{"hedges":9,"stones":3,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}}},"2026-08-17":{"easy":{"grid":[[null,null,null,"#",null,null],[null,2,null,null,null,null],[null,null,null,null,null,null],[null,1,null,null,null,null],[null,null,null,null,"*",null],[null,null,null,null,"#","#"]],"solution":[[0,0],[0,5],[1,2],[2,1],[3,3],[5,1]],"stats":{"hedges":5,"stones":2,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":6,"unique":true}},"medium":{"grid":[[null,null,2,null,null,null,0],[null,"s",null,null,null,null,null],[null,null,"#",null,null,null,null],[null,null,null,"t1",0,null,null],[null,null,null,null,null,null,null],[null,"#",null,"*",null,null,null],["t1",null,null,null,null,1,null]],"solution":[[0,1],[0,4],[1,2],[2,5],[3,0],[3,6],[4,2],[6,4]],"stats":{"hedges":6,"stones":4,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":8,"unique":true}},"hard":{"grid":[[null,null,null,"s",null,null,"#","*"],[null,null,null,null,null,null,null,null],["#",null,null,null,null,null,null,"*"],[null,"#",null,2,null,null,null,null],[null,null,2,null,null,null,null,null],["t1",null,null,null,null,null,null,null],[null,null,null,null,null,null,null,2],["#",null,"#","t1",null,null,"#",null]],"solution":[[0,1],[1,3],[3,0],[3,2],[3,4],[4,1],[4,5],[5,3],[6,6],[7,7]],"stats":{"hedges":9,"stones":3,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":10,"unique":true}}},"2026-08-18":{"easy":{"grid":[["*",2,null,"#",null,null],[null,null,null,null,1,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,2],["#",null,null,null,null,null]],"solution":[[0,2],[0,4],[1,1],[2,5],[3,3],[4,4],[5,5]],"stats":{"hedges":5,"stones":3,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,null,null,null,2,null,null],[null,"t1",null,null,null,null,1],["t1",null,null,null,"#",null,null],["*",null,"#","s",null,"#",null],[null,null,null,null,null,null,null],[null,null,null,null,null,"#",null],[null,null,null,null,2,null,null]],"solution":[[0,2],[0,5],[1,4],[2,1],[2,6],[3,4],[4,5],[5,2],[6,3],[6,5]],"stats":{"hedges":7,"stones":3,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":10,"unique":true}},"hard":{"grid":[[null,null,null,null,"t1","#","s",null],[null,null,null,null,null,null,null,null],["*",null,null,null,"#",1,null,null],[null,null,"t1",null,null,2,null,null],[null,null,"#",0,null,null,"#",null],[null,null,null,null,null,null,null,"#"],[1,null,null,null,null,null,null,"#"],[null,null,null,null,null,1,null,null]],"solution":[[0,2],[0,7],[1,3],[2,6],[3,4],[4,1],[4,5],[5,2],[6,3],[7,0],[7,6]],"stats":{"hedges":11,"stones":5,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":11,"unique":true}}},"2026-08-19":{"easy":{"grid":[["*","#",null,null,null,null],[null,null,"#",null,null,null],[null,null,null,4,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],["#",null,null,null,"#",null]],"solution":[[0,2],[1,1],[1,3],[2,2],[2,4],[3,3],[4,5]],"stats":{"hedges":5,"stones":1,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,"#",null,null,"#",null,null],[null,null,null,null,null,"t1",null],[null,null,null,"t1",null,null,null],[null,"s",null,null,null,"#",null],[1,null,"*",null,null,null,null],[null,"#",null,null,null,null,null],[null,0,null,null,null,null,"#"]],"solution":[[0,0],[0,3],[1,1],[2,5],[3,4],[5,0],[5,6],[6,5]],"stats":{"hedges":7,"stones":2,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":8,"unique":true}},"hard":{"grid":[[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,0,null],[null,"t1",null,null,2,null,null,null],[null,null,null,null,"#",null,"*",null],[0,null,null,null,null,"#",null,null],[null,null,"t1","*","#",null,"#","#"],[null,"s",null,2,null,null,"#",null],[null,null,"#",null,null,null,null,null]],"solution":[[0,0],[1,4],[2,2],[2,5],[3,1],[4,4],[4,7],[5,5],[6,0],[6,4],[6,7],[7,3]],"stats":{"hedges":11,"stones":4,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":12,"unique":true}}}};
+
+const TIER_PAR = { easy: 90, medium: 180, hard: 300 };
+const BANDS = [
+  [0.5, "Way ahead of the curve"],
+  [1.0, "Ahead of the curve"],
+  [1.6, "Right on the curve"],
+  [Infinity, "You got there in the end"]
+];
+
+/* ── level identity ─────────────────────────────────────────────────────
+   Fixed to the pack's latest day so the prototype is deterministic. */
+const DATES = Object.keys(PACK).sort();
+const TODAY = DATES[DATES.length - 1];
+
+const S = {
+  date: TODAY,
+  tier: "medium",
+  placed: new Map(),        // "r,c" -> "lantern"
+  seconds: 0,
+  penalty: 0,
+  hints: 0,
+  running: false,
+  won: false,
+  solved: new Set(),        // in-memory only; a real build persists this
+  dark: false,
+  sound: true,
+  htStep: 0,
+  seenHowTo: false
+};
+
+const $ = s => document.querySelector(s);
+const el = (t, cls, html) => { const e = document.createElement(t);
+  if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+/* ════════════════════════════════════════════════════════════════════════
+   ENGINE — mirrors the solver's constraints exactly
+   ════════════════════════════════════════════════════════════════════════ */
+function level() { return PACK[S.date][S.tier]; }
+const isHedge = v => v === "#" || typeof v === "number";
+const kindOf = v => isHedge(v) ? "hedge"
+  : v === "*" ? "moon" : v === "s" ? "sun"
+  : (typeof v === "string" && v[0] === "t") ? "twin" : "path";
+
+/* Runs stop at hedges only — light passes through every flower. */
+function runs(grid) {
+  const R = grid.length, C = grid[0].length, hOf = {}, vOf = {};
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (isHedge(grid[r][c])) continue;
+    const h = [[r, c]], v = [[r, c]];
+    for (let n = c - 1; n >= 0 && !isHedge(grid[r][n]); n--) h.push([r, n]);
+    for (let n = c + 1; n < C && !isHedge(grid[r][n]); n++) h.push([r, n]);
+    for (let n = r - 1; n >= 0 && !isHedge(grid[n][c]); n--) v.push([n, c]);
+    for (let n = r + 1; n < R && !isHedge(grid[n][c]); n++) v.push([n, c]);
+    hOf[r + "," + c] = h; vOf[r + "," + c] = v;
+  }
+  return { hOf, vOf };
+}
+
+function evaluate() {
+  const g = level().grid, R = g.length, C = g[0].length;
+  const { hOf, vOf } = runs(g);
+  const lant = [...S.placed].filter(([, v]) => v === "lantern").map(([k]) => k);
+  const set = new Set(lant);
+
+  const litH = {}, litV = {};
+  for (const k of lant) {
+    for (const [r, c] of hOf[k] || []) litH[r + "," + c] = (litH[r + "," + c] || 0) + 1;
+    for (const [r, c] of vOf[k] || []) litV[r + "," + c] = (litV[r + "," + c] || 0) + 1;
+  }
+  const lit = k => (litH[k] || 0) + (litV[k] || 0) > 0;
+
+  /* Two lanterns in an unobstructed line — flag both. */
+  const bad = new Set();
+  for (const k of lant) {
+    for (const list of [hOf[k], vOf[k]]) for (const [r, c] of list) {
+      const j = r + "," + c;
+      if (j !== k && set.has(j)) { bad.add(k); bad.add(j); }
+    }
+  }
+
+  /* Clue adjacency. */
+  const clue = {};
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (typeof g[r][c] !== "number") continue;
+    let n = 0;
+    for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+      const k = (r + dr) + "," + (c + dc);
+      if (set.has(k)) n++;
+    }
+    clue[r + "," + c] = { want: g[r][c], got: n,
+      state: n === g[r][c] ? "ok" : n > g[r][c] ? "over" : "under" };
+  }
+
+  /* Twin pairs must be lit and must share a lantern. */
+  const pairs = {};
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const v = g[r][c];
+    if (typeof v === "string" && v[0] === "t") (pairs[v] = pairs[v] || []).push(r + "," + c);
+  }
+  const shared = {};
+  for (const id in pairs) {
+    if (pairs[id].length !== 2) continue;
+    const sees = pairs[id].map(k => new Set(
+      [...(hOf[k] || []), ...(vOf[k] || [])].map(([r, c]) => r + "," + c)));
+    shared[id] = lant.some(k => sees[0].has(k) && sees[1].has(k));
+  }
+
+  /* Per-cell status for rendering. */
+  const cells = {};
+  let dark = 0, faults = bad.size;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const k = r + "," + c, v = g[r][c], kind = kindOf(v);
+    const o = { kind, lit: lit(k), lantern: S.placed.get(k) === "lantern",
+                mark: S.placed.get(k) === "mark", bad: bad.has(k) };
+    if (kind === "path" && !o.lit && !o.lantern) dark++;
+    if (kind === "moon") {                       // must stay dark
+      o.ok = !o.lit; if (!o.ok) faults++;
+    } else if (kind === "sun") {                 // both axes
+      o.rowLit = (litH[k] || 0) > 0;
+      o.colLit = (litV[k] || 0) > 0;
+      o.ok = o.rowLit && o.colLit;
+      o.half = !o.ok && o.lit;
+    } else if (kind === "twin") {
+      o.pair = v; o.ok = o.lit && shared[v] === true;
+    } else if (kind === "hedge" && typeof v === "number") {
+      o.clue = clue[k]; if (o.clue.state === "over") faults++;
+    }
+    cells[k] = o;
+  }
+
+  const cluesOk = Object.values(clue).every(c => c.state === "ok");
+  const flowersOk = Object.values(cells).every(o =>
+    (o.kind !== "moon" && o.kind !== "sun" && o.kind !== "twin") || o.ok);
+  const win = dark === 0 && bad.size === 0 && cluesOk && flowersOk && lant.length > 0;
+
+  return { cells, R, C, win, dark, faults, placed: lant.length };
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   RENDER
+   ════════════════════════════════════════════════════════════════════════ */
+/* ── pixel art sprites (light-mode palette) ──────────────────────────── */
+const BUSH = '<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0" y="0" width="16" height="16" fill="#5aab6e"/><rect x="0" y="0" width="16" height="3" fill="#78c88e"/><rect x="0" y="3" width="16" height="1" fill="#66b87a"/><rect x="2" y="2" width="1" height="1" fill="#5aab6e"/><rect x="6" y="2" width="1" height="1" fill="#5aab6e"/><rect x="10" y="2" width="1" height="1" fill="#5aab6e"/><rect x="14" y="2" width="1" height="1" fill="#5aab6e"/><rect x="3" y="6" width="4" height="3" fill="#4d9a60"/><rect x="9" y="8" width="4" height="3" fill="#4d9a60"/><rect x="6" y="10" width="3" height="2" fill="#3d8a50"/><rect x="4" y="5" width="1" height="1" fill="#8dd89e"/><rect x="11" y="6" width="1" height="1" fill="#8dd89e"/><rect x="7" y="9" width="1" height="1" fill="#8dd89e"/><rect x="13" y="11" width="1" height="1" fill="#8dd89e"/><rect x="2" y="9" width="1" height="1" fill="#3d7a48"/><rect x="9" y="12" width="1" height="1" fill="#3d7a48"/><rect x="5" y="12" width="1" height="1" fill="#3d7a48"/><rect x="12" y="8" width="1" height="1" fill="#3d7a48"/><rect x="0" y="14" width="16" height="2" fill="#346c42"/><rect x="0" y="0" width="1" height="16" fill="#66b87a" opacity="0.5"/><rect x="15" y="0" width="1" height="16" fill="#346c42" opacity="0.5"/></svg>';
+const STONE = '<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0" y="0" width="16" height="16" fill="#a8b2b8"/><rect x="0" y="0" width="16" height="2" fill="#c5cdd2"/><rect x="0" y="0" width="2" height="16" fill="#b5bec3" opacity="0.8"/><rect x="0" y="14" width="16" height="2" fill="#8a9499"/><rect x="14" y="0" width="2" height="16" fill="#8a9499" opacity="0.8"/><rect x="5" y="2" width="1" height="12" fill="#95a0a5" opacity="0.6"/><rect x="10" y="2" width="1" height="12" fill="#95a0a5" opacity="0.6"/><rect x="3" y="9" width="2" height="1" fill="#95a0a5"/><rect x="11" y="6" width="2" height="1" fill="#b5bec3"/></svg>';
+const MOON_SPR = '<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="9" width="2" height="5" fill="#5a9a6e"/><rect x="6" y="3" width="4" height="4" fill="#94b8e0"/><rect x="4" y="5" width="8" height="3" fill="#94b8e0"/><rect x="6" y="7" width="4" height="2" fill="#94b8e0"/><rect x="7" y="5" width="2" height="2" fill="#c8daf0"/></svg>';
+const SUN_SPR = '<div class="axis h"></div><div class="axis v"></div><svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="10" width="2" height="4" fill="#5a9a6e"/><rect x="6" y="2" width="4" height="3" fill="#f5c518"/><rect x="6" y="9" width="4" height="3" fill="#f5c518"/><rect x="2" y="6" width="3" height="4" fill="#f5c518"/><rect x="11" y="6" width="3" height="4" fill="#f5c518"/><rect x="4" y="4" width="2" height="2" fill="#f5c518"/><rect x="10" y="4" width="2" height="2" fill="#f5c518"/><rect x="4" y="10" width="2" height="2" fill="#f5c518"/><rect x="10" y="10" width="2" height="2" fill="#f5c518"/><rect x="5" y="5" width="6" height="5" fill="#8a6020"/><rect x="6" y="6" width="4" height="3" fill="#a87828"/></svg>';
+const FLY_SPR = '<svg class="fly-spr spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="0" width="2" height="1" fill="#f5c518"/><rect x="6" y="1" width="4" height="1" fill="#f5c518"/><rect x="5" y="2" width="6" height="1" fill="#f5c518"/><rect x="4" y="3" width="8" height="1" fill="#f5c518"/><rect x="5" y="4" width="6" height="7" fill="#f5c518"/><rect x="7" y="6" width="2" height="4" fill="#fff7cf"/><rect x="6" y="7" width="4" height="2" fill="#fff7cf"/><rect x="4" y="11" width="8" height="1" fill="#f5c518"/><rect x="6" y="12" width="4" height="1" fill="#f5c518"/></svg>';
+const TWIN_SPR = '<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="10" width="2" height="4" fill="#5a9a6e"/><rect x="4" y="9" width="3" height="2" fill="#5a9a6e"/><rect x="9" y="9" width="3" height="2" fill="#5a9a6e"/><rect x="4" y="3" width="3" height="2" fill="#f19bce"/><rect x="2" y="5" width="6" height="3" fill="#f19bce"/><rect x="4" y="8" width="3" height="1" fill="#f19bce"/><rect x="3" y="5" width="2" height="1" fill="#ffcfe8"/><rect x="4" y="5" width="2" height="2" fill="#ffd76a"/><rect x="9" y="3" width="3" height="2" fill="#f19bce"/><rect x="8" y="5" width="6" height="3" fill="#f19bce"/><rect x="9" y="8" width="3" height="1" fill="#f19bce"/><rect x="12" y="5" width="2" height="1" fill="#ffcfe8"/><rect x="10" y="5" width="2" height="2" fill="#ffd76a"/></svg>';
+
+function paintCell(node, o, v) {
+  node.className = "cell";
+  node.innerHTML = "";
+  if (o.kind === "hedge") {
+    if (o.clue) {
+      node.classList.add("cell--stone");
+      if (o.clue.state === "ok") node.classList.add("clue-ok");
+      if (o.clue.state === "over") node.classList.add("clue-over");
+      node.innerHTML = STONE + `<span class="clue">${o.clue.want}</span>`;
+    } else {
+      node.classList.add("cell--bush");
+      node.innerHTML = BUSH;
+    }
+    return;
+  }
+  if (o.lit) node.classList.add("cell--lit");
+  if (o.bad || (o.kind === "moon" && !o.ok)) node.classList.add("cell--bad");
+
+  if (o.kind === "moon") {
+    node.classList.add("cell--moon", "cell--flower");
+    node.innerHTML = MOON_SPR + '<span class="flower-tip">Keep in shade</span>';
+  }
+  else if (o.kind === "sun") {
+    node.classList.add("cell--sun", "cell--flower");
+    if (o.rowLit) node.classList.add("sun-row-lit");
+    if (o.colLit) node.classList.add("sun-col-lit");
+    if (o.ok) node.classList.add("sun-open");
+    node.innerHTML = SUN_SPR +
+      '<span class="flower-tip">Light both ways</span>';
+  } else if (o.kind === "twin") {
+    node.classList.add("cell--twin", "cell--flower");
+    if (o.ok) node.classList.add("twin-done");
+    node.innerHTML = TWIN_SPR + `<span class="twinid">${o.pair.slice(1)}</span>` +
+      '<span class="flower-tip">One lantern lights both</span>';
+  }
+
+  if (o.lantern) node.insertAdjacentHTML("beforeend", FLY_SPR);
+}
+
+let lastEval = null;
+function render() {
+  const ev = evaluate(); lastEval = ev;
+  const g = level().grid;
+  const board = $("#board");
+  board.style.gridTemplateColumns = `repeat(${ev.C},1fr)`;
+  if (board.childElementCount !== ev.R * ev.C) {
+    board.innerHTML = "";
+    for (let r = 0; r < ev.R; r++) for (let c = 0; c < ev.C; c++) {
+      const node = el("div"); node.dataset.k = r + "," + c;
+      board.appendChild(node);
+    }
+  }
+  /* clear any hint overlays before painting */
+  const oldHintOv = board.querySelector(".hint-overlay");
+  if (oldHintOv) oldHintOv.remove();
+
+  for (const node of board.children) {
+    if (!node.dataset.k) continue;
+    const [r, c] = node.dataset.k.split(",").map(Number);
+    paintCell(node, ev.cells[node.dataset.k], g[r][c]);
+  }
+
+  $("#hud").textContent = ev.faults
+    ? "Something in the garden isn't happy."
+    : ev.dark
+      ? `${ev.dark} square${ev.dark > 1 ? "s" : ""} still dark`
+      : "Every square lit — check your stones and flowers.";
+
+  if (ev.win && !S.won) finish();
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   FLOWER HINT OVERLAYS — lines drawn on the board across grid cells
+   ════════════════════════════════════════════════════════════════════════ */
+function clearFlowerHints() {
+  document.querySelectorAll(".tip-on").forEach(n => n.classList.remove("tip-on"));
+  const old = document.querySelector(".hint-overlay");
+  if (old) old.remove();
+}
+
+/* Get the centre of a cell relative to the board's content box */
+function cellCentre(board, r, c) {
+  const cell = board.querySelector(`[data-k="${r},${c}"]`);
+  if (!cell) return null;
+  const bRect = board.getBoundingClientRect();
+  const cRect = cell.getBoundingClientRect();
+  return {
+    x: cRect.left + cRect.width / 2 - bRect.left,
+    y: cRect.top + cRect.height / 2 - bRect.top,
+    w: cRect.width, h: cRect.height,
+    l: cRect.left - bRect.left, t: cRect.top - bRect.top
+  };
+}
+
+function drawSunHint(sr, sc) {
+  const board = $("#board");
+  const g = level().grid, R = g.length, C = g[0].length;
+  const overlay = el("div", "hint-overlay");
+  board.appendChild(overlay);
+  const centre = cellCentre(board, sr, sc);
+  if (!centre) return;
+
+  /* Horizontal run */
+  let hStart = sc, hEnd = sc;
+  for (let c = sc - 1; c >= 0 && !isHedge(g[sr][c]); c--) hStart = c;
+  for (let c = sc + 1; c < C && !isHedge(g[sr][c]); c++) hEnd = c;
+  const left = cellCentre(board, sr, hStart);
+  const right = cellCentre(board, sr, hEnd);
+  if (left && right) {
+    const line = el("div", "hint-line hint-line--h");
+    line.style.left = left.l + "px";
+    line.style.width = (right.l + right.w - left.l) + "px";
+    line.style.top = centre.y + "px";
+    const hLen = right.l + right.w - left.l;
+    line.style.setProperty("--dur", Math.min(0.15 + hLen / 800, 0.5) + "s");
+    overlay.appendChild(line);
+  }
+
+  /* Vertical run */
+  let vStart = sr, vEnd = sr;
+  for (let r = sr - 1; r >= 0 && !isHedge(g[r][sc]); r--) vStart = r;
+  for (let r = sr + 1; r < R && !isHedge(g[r][sc]); r++) vEnd = r;
+  const top = cellCentre(board, vStart, sc);
+  const bot = cellCentre(board, vEnd, sc);
+  if (top && bot) {
+    const line = el("div", "hint-line hint-line--v");
+    line.style.top = top.t + "px";
+    line.style.height = (bot.t + bot.h - top.t) + "px";
+    line.style.left = centre.x + "px";
+    const vLen = bot.t + bot.h - top.t;
+    line.style.setProperty("--dur", Math.min(0.15 + vLen / 800, 0.5) + "s");
+    overlay.appendChild(line);
+  }
+}
+
+function drawTwinHint(tr, tc, pairId) {
+  const board = $("#board");
+  const g = level().grid, R = g.length, C = g[0].length;
+  /* Find the other twin */
+  let or = -1, oc = -1;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (g[r][c] === pairId && (r !== tr || c !== tc)) { or = r; oc = c; }
+  }
+  if (or < 0) return;
+
+  const overlay = el("div", "hint-overlay");
+  board.appendChild(overlay);
+
+  const a = cellCentre(board, tr, tc);
+  const b = cellCentre(board, or, oc);
+  if (!a || !b) return;
+
+  /* Draw two L-shaped paths, one from each twin */
+  /* Path 1: A → corner1(A.row, B.col) → B — horizontal then vertical */
+  const c1 = cellCentre(board, tr, oc);
+  /* Path 2: B → corner2(B.row, A.col) → A — horizontal then vertical */
+  const c2 = cellCentre(board, or, tc);
+
+  function drawL(from, corner, to) {
+    if (!corner) return;
+    /* Segment 1: horizontal from "from" to corner */
+    const seg1 = el("div", "hint-line hint-line--twin-seg");
+    const hLeft = Math.min(from.x, corner.x);
+    const hRight = Math.max(from.x, corner.x);
+    seg1.style.left = hLeft + "px";
+    seg1.style.top = from.y + "px";
+    seg1.style.width = (hRight - hLeft) + "px";
+    const dur1 = Math.min(0.15 + (hRight - hLeft) / 600, 0.4);
+    seg1.style.setProperty("--dur", dur1 + "s");
+    if (corner.x < from.x) seg1.style.animationName = "segGrowRev";
+    overlay.appendChild(seg1);
+
+    /* Segment 2: vertical from corner to "to" */
+    const seg2 = el("div", "hint-line hint-line--twin-seg seg-v");
+    const vTop = Math.min(corner.y, to.y);
+    const vBot = Math.max(corner.y, to.y);
+    seg2.style.left = corner.x + "px";
+    seg2.style.top = vTop + "px";
+    seg2.style.height = (vBot - vTop) + "px";
+    const dur2 = Math.min(0.15 + (vBot - vTop) / 600, 0.4);
+    seg2.style.setProperty("--dur", dur2 + "s");
+    seg2.style.setProperty("--delay", dur1 + "s");
+    if (to.y < corner.y) seg2.style.animationName = "segGrowVRev";
+    overlay.appendChild(seg2);
+  }
+
+  drawL(a, c1, b);
+  drawL(b, c2, a);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   INTERACTION — tap toggles lantern on/off
+   ════════════════════════════════════════════════════════════════════════ */
+$("#board").addEventListener("click", e => {
+  const node = e.target.closest("[data-k]");
+  if (!node || S.won) return;
+  const k = node.dataset.k;
+  const [r, c] = k.split(",").map(Number);
+  const gv = level().grid[r][c];
+  if (isHedge(gv)) return;
+
+  /* Flower tap → toggle tooltip instead of placing lantern */
+  const kind = kindOf(gv);
+  if (kind === "moon" || kind === "sun" || kind === "twin") {
+    const wasOn = node.classList.contains("tip-on");
+    /* close any other open tips + overlays first */
+    clearFlowerHints();
+    if (!wasOn) {
+      node.classList.add("tip-on");
+      if (kind === "sun") drawSunHint(r, c);
+      if (kind === "twin") drawTwinHint(r, c, gv);
+    }
+    return;
+  }
+
+  const cur = S.placed.get(k);
+  if (!cur) S.placed.set(k, "lantern");
+  else S.placed.delete(k);
+
+  /* close any open flower tips */
+  clearFlowerHints();
+
+  if (!S.running) startClock();
+  render();
+
+  /* Their shake primitive, on the offending cell only. */
+  if (S.placed.get(k) === "lantern" && lastEval.cells[k].bad) {
+    node.classList.add("animate-shake");
+    setTimeout(() => node.classList.remove("animate-shake"), 620);
+  }
+});
+
+$("#clearBtn").onclick = () => { S.placed.clear(); render(); };
+
+$("#hintBtn").onclick = () => {
+  const sol = level().solution.map(([r, c]) => r + "," + c);
+  const next = sol.find(k => S.placed.get(k) !== "lantern");
+  if (!next) return;
+  S.placed.set(next, "lantern");
+  S.penalty += 30; S.hints++;
+  if (!S.running) startClock();
+  render();
+  const node = document.querySelector(`[data-k="${next}"]`);
+  if (node) { node.classList.add("animate-celebrate");
+    setTimeout(() => node.classList.remove("animate-celebrate"), 520); }
+  toast("Hint used · +30s");
+};
+
+/* ── clock ─────────────────────────────────────────────────────────────── */
+let tick = null;
+const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+function startClock() {
+  S.running = true;
+  clearInterval(tick);
+  tick = setInterval(() => {
+    S.seconds++;
+    $("#timer").textContent = mmss(S.seconds + S.penalty);
+  }, 1000);
+}
+function stopClock() { S.running = false; clearInterval(tick); }
+
+/* ── pause ─────────────────────────────────────────────────────────────── */
+$("#pauseBtn").onclick = () => { stopClock(); $("#pause").classList.add("on"); };
+$("#resumeBtn").onclick = () => { $("#pause").classList.remove("on"); startClock(); };
+
+/* ── completion ────────────────────────────────────────────────────────── */
+function wake() {
+  const board = $("#board");
+  for (const node of board.children) {
+    const k = node.dataset.k;
+    const o = lastEval.cells[k];
+    const [r, c] = k.split(",").map(Number);
+    if (o.kind !== "hedge" || o.clue) {
+      node.style.setProperty('--d', ((r + c) * 70) + 'ms');
+      node.classList.remove('awake'); void node.offsetWidth; node.classList.add('awake');
+    }
+  }
+}
+
+function finish() {
+  S.won = true; stopClock();
+  S.solved.add(S.date + "|" + S.tier);
+  const total = S.seconds + S.penalty;
+  const ratio = total / TIER_PAR[S.tier];
+  $("#done-time").textContent = mmss(total);
+  $("#done-band").textContent = BANDS.find(([t]) => ratio <= t)[1];
+  $("#done-id").textContent = `Lantern | ${fmtShort(S.date)}`;
+  buildStreak();
+  wake();
+  setTimeout(() => { go("done"); $("#done-title").classList.add("animate-celebrate"); }, 3500);
+}
+
+$("#shareBtn").onclick = async () => {
+  const g = level().grid, ev = evaluate();
+  const rows = [];
+  for (let r = 0; r < ev.R; r++) {
+    let line = "";
+    for (let c = 0; c < ev.C; c++) {
+      const k = r + "," + c, o = ev.cells[k];
+      line += o.lantern ? "🟨" : o.kind === "hedge" ? "🟩" : "⬜";
+    }
+    rows.push(line);
+  }
+  const txt = `Lantern · ${fmtShort(S.date)}\n${mmss(S.seconds + S.penalty)}` +
+    `${S.hints ? ` · ${S.hints} hint${S.hints > 1 ? "s" : ""}` : " · no hints"}\n\n` +
+    rows.join("\n") + `\n\ndailymail.co.uk/puzzles`;
+  try { await navigator.clipboard.writeText(txt); toast("Copied"); }
+  catch { toast("Copy failed"); }
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+   HOW TO PLAY — step 1 is a playable mini-puzzle, step 2 is rules ref
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── Tutorial puzzle engine ──────────────────────────────────────────── */
+const TUTO_GRID = [
+  [null, null, null, null],
+  [null,  1,  "#",  null],
+  [null, null, null, null],
+  ["#", "*", "#",  null]
+];
+const TUTO_SOL = [[0,1],[2,0],[1,3]];
+let tutoPlaced = new Map();
+let tutoSolved = false;
+
+function tutoEval() {
+  const g = TUTO_GRID, R = 4, C = 4;
+  /* reuse the main engine by temporarily swapping state */
+  const ps = S.placed, ds = S.date, ts = S.tier;
+  PACK.__tuto = { tuto: { grid: g, solution: TUTO_SOL } };
+  S.date = "__tuto"; S.tier = "tuto";
+  S.placed = tutoPlaced;
+  const ev = evaluate();
+  S.placed = ps; S.date = ds; S.tier = ts;
+  delete PACK.__tuto;
+  return ev;
+}
+
+function tutoRender() {
+  const board = $("#tuto-board");
+  if (!board) return;
+  const ev = tutoEval();
+  const g = TUTO_GRID;
+  /* build cells on first render */
+  if (board.childElementCount !== 16) {
+    board.innerHTML = "";
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const node = el("div"); node.dataset.k = r + "," + c;
+      board.appendChild(node);
+    }
+  }
+  for (const node of board.children) {
+    if (!node.dataset.k) continue;
+    const [r, c] = node.dataset.k.split(",").map(Number);
+    paintCell(node, ev.cells[node.dataset.k], g[r][c]);
+  }
+  /* check win */
+  const btn = $("#ht-next");
+  const hud = $("#tuto-hud");
+  if (ev.win) {
+    tutoSolved = true;
+    btn.disabled = false;
+    btn.textContent = "Next";
+    if (hud) hud.textContent = "Solved! Every square is lit.";
+  } else {
+    if (hud) {
+      if (ev.faults) hud.textContent = "Something isn't right — check the red cells.";
+      else if (ev.dark) hud.textContent = `${ev.dark} square${ev.dark > 1 ? "s" : ""} still dark.`;
+      else hud.textContent = "Almost — check your stones and flowers.";
+    }
+  }
+}
+
+function buildTutoBoard() {
+  tutoPlaced = new Map();
+  tutoSolved = false;
+
+  const wrap = el("div");
+  wrap.style.width = "100%"; wrap.style.maxWidth = "14rem";
+
+  const board = el("div", "board");
+  board.id = "tuto-board";
+  board.style.gridTemplateColumns = "repeat(4,1fr)";
+  board.addEventListener("click", e => {
+    const node = e.target.closest("[data-k]");
+    if (!node || tutoSolved) return;
+    const k = node.dataset.k;
+    const [r, c] = k.split(",").map(Number);
+    const gv = TUTO_GRID[r][c];
+    if (isHedge(gv)) return;
+    if (kindOf(gv) !== "path") return;
+    const cur = tutoPlaced.get(k);
+    if (!cur) tutoPlaced.set(k, "lantern");
+    else tutoPlaced.delete(k);
+    tutoRender();
+  });
+  wrap.appendChild(board);
+
+  const hud = el("p", "small muted", "Tap empty squares to place lanterns.");
+  hud.id = "tuto-hud";
+  hud.style.marginTop = ".5rem"; hud.style.textAlign = "center";
+  wrap.appendChild(hud);
+
+  /* render after appended to DOM */
+  requestAnimationFrame(() => tutoRender());
+  return wrap;
+}
+
+function miniBoard(grid, lanterns, size) {
+  const R = grid.length, C = grid[0].length;
+  const wrap = el("div", "mini");
+  wrap.style.gridTemplateColumns = `repeat(${C},${size}px)`;
+  const placedSave = S.placed, dateSave = S.date, tierSave = S.tier;
+  PACK.__demo = { demo: { grid, solution: [] } };
+  S.date = "__demo"; S.tier = "demo";
+  S.placed = new Map(lanterns.map(k => [k, "lantern"]));
+  const ev = evaluate();
+  S.placed = placedSave; S.date = dateSave; S.tier = tierSave;
+  delete PACK.__demo;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const node = el("div");
+    node.style.width = size + "px";
+    paintCell(node, ev.cells[r + "," + c], grid[r][c]);
+    wrap.appendChild(node);
+  }
+  return wrap;
+}
+
+const STEPS = [
+  {
+    t: "Light the garden",
+    b: `Place <b>lanterns</b> to light every square. Light travels in straight lines until a <b>hedge</b> blocks it. The <b>moonflower</b> must stay dark, and the <b>numbered stone</b> touches exactly that many lanterns.`,
+    v: () => buildTutoBoard(),
+    playable: true
+  },
+  {
+    t: "Rules at a glance",
+    b: "Each element has its own rule. Tap a flower during play to see a reminder.",
+    v: () => {
+      const box = el("div"); box.style.width = "100%"; box.style.maxWidth = "20rem";
+      const rules = [
+        [BUSH, "Hedge", "Blocks light. No lantern here."],
+        [STONE, "Numbered stone", "Touches exactly that many lanterns."],
+        [MOON_SPR, "Moonflower", "Must stay in the dark."],
+        [SUN_SPR, "Sunflower", "Needs light from both row and column."],
+        [TWIN_SPR, "Twinflowers", "Both lit by the same lantern."]
+      ];
+      for (const [spr, name, line] of rules) {
+        const row = el("div", "rulerow");
+        row.appendChild(el("div", "rulechip", spr));
+        row.appendChild(el("div", null,
+          `<div style="font-weight:700">${name}</div><div class="small muted">${line}</div>`));
+        box.appendChild(row);
+      }
+      return box;
+    }
+  }
+];
+
+function paintHowTo() {
+  const s = STEPS[S.htStep];
+  $("#ht-title").textContent = s.t;
+  $("#ht-body").innerHTML = s.b;
+  const v = $("#ht-visual"); v.innerHTML = ""; v.appendChild(s.v());
+  const d = $("#ht-dots"); d.innerHTML = "";
+  STEPS.forEach((_, i) => d.appendChild(el("span", "dot" + (i === S.htStep ? " dot--on" : ""))));
+  const btn = $("#ht-next");
+  if (s.playable && !tutoSolved) {
+    btn.disabled = true;
+    btn.textContent = "Solve to continue";
+  } else {
+    btn.disabled = false;
+    btn.textContent = S.htStep === STEPS.length - 1 ? "Play" : "Next";
+  }
+}
+$("#ht-next").onclick = () => {
+  if (S.htStep < STEPS.length - 1) { S.htStep++; paintHowTo(); }
+  else { S.seenHowTo = true; go("play"); }
+};
+$("#skip").onclick = () => { S.seenHowTo = true; go("play"); };
+
+/* ════════════════════════════════════════════════════════════════════════
+   SHELL — router, sheet, archive, marks
+   ════════════════════════════════════════════════════════════════════════ */
+const MARK = size => `<img src="Lantern.svg" width="${size}" height="${size}" alt="Lantern" style="display:block;image-rendering:pixelated">`;
+
+function go(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on"));
+  $("#s-" + name).classList.add("on");
+  document.body.style.background =
+    name === "start" ? "var(--_surface)"
+    : name === "done" ? "var(--root-tint)"
+    : "var(--background)";
+  closeSheet();
+  if (name === "play") {
+    if (!S.won && !S.running && S.placed.size) startClock();
+    render();
+  }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-go]").forEach(b =>
+  b.onclick = () => {
+    const t = b.dataset.go;
+    if (t === "play" && !S.seenHowTo) { S.htStep = 0; paintHowTo(); go("howto"); }
+    else go(t);
+  });
+
+/* sheet */
+const openSheet = () => { $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); };
+const closeSheet = () => { $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); };
+$("#menuBtn").onclick = openSheet;
+$("#scrim").onclick = closeSheet;
+$("#r-howto").onclick = () => { S.htStep = 0; paintHowTo(); go("howto"); };
+$("#r-archive").onclick = () => { buildArchive(); go("archive"); };
+
+$("#sw-dark").onclick = e => {
+  S.dark = !S.dark;
+  document.documentElement.classList.toggle("dark", S.dark);
+  e.currentTarget.classList.toggle("sw--on", S.dark);
+};
+$("#sw-sound").onclick = e => {
+  S.sound = !S.sound;
+  e.currentTarget.classList.toggle("sw--on", S.sound);
+};
+$("#sw-sound").classList.add("sw--on");
+
+$("#seg-tier").onclick = e => {
+  const b = e.target.closest("button[data-tier]"); if (!b) return;
+  S.tier = b.dataset.tier;
+  document.querySelectorAll("#seg-tier button")
+    .forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  resetRound(); closeSheet(); go("play");
+};
+
+function resetRound() {
+  S.placed.clear(); S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
+  stopClock(); $("#timer").textContent = "00:00";
+}
+
+/* archive */
+function buildArchive() {
+  const box = $("#archive"); box.innerHTML = "";
+  for (const d of [...DATES].reverse()) {
+    const done = S.solved.has(d + "|" + S.tier);
+    const row = el("button", "arow");
+    row.innerHTML =
+      `<span class="tick ${done ? "tick--on" : ""}">` +
+      (done ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : "") +
+      `</span><span style="flex:1"><span style="font-weight:700">${fmtLong(d)}</span>` +
+      `<br><span class="small muted">${PACK[d][S.tier].stats.lanterns} lanterns · ` +
+      `${PACK[d][S.tier].grid.length}×${PACK[d][S.tier].grid[0].length}</span></span>` +
+      (d === TODAY ? '<span class="small" style="font-weight:700;color:var(--_detail)">Today</span>' : "");
+    row.onclick = () => { S.date = d; resetRound(); go("play"); };
+    box.appendChild(row);
+  }
+}
+
+/* streak */
+function buildStreak() {
+  const box = $("#streak"); box.innerHTML = "";
+  const dow = new Date(S.date + "T00:00:00Z").getUTCDay();     // 0 = Sun
+  const todayIdx = (dow + 6) % 7;                              // Mon-first
+  ["M","T","W","T","F","S","S"].forEach((L, i) => {
+    const d = el("div", "streak__d", L);
+    const o = el("span", "streak__o" + (i === todayIdx ? " streak__o--on" : ""));
+    if (i === todayIdx) o.innerHTML =
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4-2 5-2 8a2 2 0 0 0 4 0c0-1 1 1 1 3a3 3 0 0 1-6 0c0-1-1 0-1 2a5 5 0 0 0 10 0c0-6-6-8-6-13z"/></svg>';
+    d.appendChild(o); box.appendChild(d);
+  });
+  $("#streak-title").textContent = "1-day streak";
+}
+
+/* dates */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const FULLM = ["January","February","March","April","May","June","July",
+  "August","September","October","November","December"];
+const ord = n => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd"
+  : n % 10 === 3 && n !== 13 ? "rd" : "th");
+function fmtShort(iso) { const d = new Date(iso + "T00:00:00Z");
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+function fmtLong(iso) { const d = new Date(iso + "T00:00:00Z");
+  return `${DAYS[d.getUTCDay()]}, ${FULLM[d.getUTCMonth()]} ${ord(d.getUTCDate())}`; }
+
+/* countdown to the next puzzle */
+setInterval(() => {
+  const now = new Date();
+  const next = new Date(now); next.setHours(24, 0, 0, 0);
+  const s = Math.floor((next - now) / 1000);
+  $("#countdown").textContent = "Next Lantern in: " +
+    [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
+      .map(n => String(n).padStart(2, "0")).join(":");
+}, 1000);
+
+let toastT;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600);
+}
+
+/* ── boot ──────────────────────────────────────────────────────────────── */
+$("#mark-lg").innerHTML = MARK(76);
+$("#mark-sm").innerHTML = MARK(32);
+$("#mark-done").innerHTML = MARK(52);
+$("#start-date").textContent = (() => { const d = new Date(TODAY + "T00:00:00Z");
+  return `${DAYS[d.getUTCDay()]}, ${FULLM[d.getUTCMonth()]} ${ord(d.getUTCDate())}, ${d.getUTCFullYear()}`; })();
+render();
+go("start");
+</script>
+</body>
+</html>

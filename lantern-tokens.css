@@ -1,0 +1,477 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LANTERN — theme + component layer
+   Built to sit inside Puzzlr's existing token system, not alongside it.
+
+   Everything here is derived from the dailymail tenant theme and the saved
+   Word Between build. Where a value is inferred from a screenshot rather
+   than read from their CSS, it is marked  [SCREENSHOT]  so it can be
+   corrected against the real thing.
+
+   Tailwind equivalents are given in comments so Puzzlr's engineers can map
+   each rule back onto their own utility classes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   1. GAME TRIAD
+   Formatted to match the auto-generated tenant theme block exactly, so this
+   can be pasted into the CMS output. Values are Colour Connect's, per brief:
+   Lantern is a logic game and should sit in the same family.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root, :host {
+  --game-lantern-surface:     oklch(0.7456 0.1326 278.4);
+  --game-lantern-detail:      oklch(0.4099 0.1487 273.6);
+  --game-lantern-accent:      oklch(0.7456 0.1326 278.4);
+  --game-lantern-on-surface:  oklch(0 0 0);
+  --game-lantern-on-detail:   oklch(1 0 0);
+  --game-lantern-on-accent:   oklch(0 0 0);
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   2. INTERNAL ALIASES
+   Mirrors the pattern in the Word Between bundle:
+     --_accent: var(--game-wordbetween-accent, var(--game-default-accent))
+   Game code references the aliases, never the game-specific names, so the
+   same component CSS works for any game slug.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:where(:root), :where(:host) {
+  --_surface:     var(--game-lantern-surface,    var(--game-default-surface));
+  --_detail:      var(--game-lantern-detail,     var(--game-default-detail));
+  --_accent:      var(--game-lantern-accent,     var(--game-default-accent));
+  --_on-surface:  var(--game-lantern-on-surface, var(--game-default-on-surface));
+  --_on-detail:   var(--game-lantern-on-detail,  var(--game-default-on-detail));
+  --_on-accent:   var(--game-lantern-on-accent,  var(--game-default-on-accent));
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   3. BOARD PALETTE  (game-local, not part of the tenant triad)
+
+   The glow is lifted from the amber family already registered for Guessr /
+   Shiftr / Trace / Word Between, so Lantern introduces no new hue. Hue 74°
+   sits near-opposite the 278° periwinkle chrome, which is what makes the lit
+   board read against the nav band.
+
+   Hedges default to the green registered for Timeline. Set
+   --lantern-hedge / --lantern-hedge-ink to --foreground / --background for
+   the stark black variant.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:where(:root), :where(:host) {
+  --lantern-glow:       oklch(0.7939 0.1467 74.2);   /* = --game-guessr-accent  */
+  --lantern-glow-wash:  oklch(0.8710 0.0965 77.7);   /* = --game-guessr-surface */
+  --lantern-glow-deep:  oklch(0.4120 0.0714 76.0);   /* = --game-guessr-detail  */
+
+  --lantern-hedge:      oklch(0.3398 0.1102 142.7);  /* = --game-timeline-detail */
+  --lantern-hedge-ink:  oklch(1 0 0);
+
+  /* Flat tint for a lit cell. Their board language has no gradients anywhere,
+     so this stays a solid mix — a radial glow would break the house style. */
+  --lantern-lit:        color-mix(in oklch, var(--lantern-glow) 20%, var(--background));
+
+  /* Beams do not compound where they cross; a doubly-lit cell is the same
+     tint as a singly-lit one. Keeps the board readable and stays flat. */
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   4. LAYOUT CONSTANTS
+   Read directly from the Word Between markup.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:where(:root), :where(:host) {
+  --lg-nav-max:      32rem;   /* nav: max-w-lg                   */
+  --lg-content-max:  25rem;   /* content column: max-w-100 = 400px */
+  --lg-radius:       0.625rem; /* their --radius                  */
+}
+
+/* Shadow-root background. From their inline block:
+   color-mix(in srgb, surface 30%, var(--background)) — this is the pale
+   lavender behind the completed screen. */
+.lg-root {
+  background-color: color-mix(in srgb, var(--_surface) 30%, var(--background));
+  color: var(--foreground);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;                        /* their root sets text-center  */
+  font-family: var(--font-body);
+  font-weight: 500;                          /* Inter ships at 500 only      */
+}
+
+/* Screens that sit on white rather than the tint (in-game, how-to-play). */
+.lg-root--plain { background-color: var(--background); }
+
+/* Start screen is solid surface, not a mix.  [SCREENSHOT] */
+.lg-root--start { background-color: var(--_surface); }
+
+/* Embed sizing, verbatim from their utilities. */
+.lg-embed { height: 98dvh; min-height: 450px; }
+@media (width >= 640px) { .lg-embed { height: min(98dvh, 760px); } }
+
+.lg-content {                      /* mx-auto w-full max-w-100 px-4 pt-4 pb-20 */
+  width: 100%;
+  max-width: var(--lg-content-max);
+  margin-inline: auto;
+  padding: 1rem 1rem 5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   5. IN-GAME NAV BAR
+   Grid 1fr auto 1fr, 4px vertical padding, bottom border in surface, and a
+   full-bleed band produced by a pseudo-element stretched -100vw either side.
+   Band fill is surface at 50% — which is why it reads paler than the start
+   screen. Copied from their inline custom properties.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.lg-navband {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  --branded-bg: color-mix(in oklch, var(--_surface) 50%, transparent);
+}
+.lg-navband::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  left: -100vw;
+  right: -100vw;
+  z-index: -1;
+  background: var(--branded-bg);
+  border-bottom: 1px solid var(--_surface);
+}
+
+.lg-nav {
+  position: relative;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  max-width: var(--lg-nav-max);
+  margin-inline: auto;
+  padding: 4px 0.5rem;
+}
+.lg-nav__left  { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.lg-nav__mid   { display: flex; align-items: center; justify-content: center; }
+.lg-nav__right { display: flex; align-items: center; justify-self: end; }
+
+.lg-nav__mark { width: 32px; height: 32px; object-fit: contain; }
+
+/* Timer. Their big numerals are Literata; the nav timer reads as Inter bold
+   with tabular figures.  [SCREENSHOT] */
+.lg-timer {
+  font-size: 1.25rem;                        /* text-xl */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Icon button: 40×40, border-radius 25px, bg-muted, border in surface,
+   active:scale-95, transition-all 200ms. Read from their markup. */
+.lg-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 25px;
+  background: var(--muted);
+  border: 1px solid var(--_surface);
+  color: currentColor;
+  cursor: pointer;
+  transition: all 200ms;
+}
+.lg-iconbtn:active { transform: scale(0.95); }
+.lg-iconbtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+/* Their icons are 24px CSS masks pulled from assets.puzzlr.net/icons/presets,
+   tinted with currentcolor. Same mechanism here. */
+.lg-icon {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-color: currentcolor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   6. TYPE
+   Snapped to Tailwind's scale rather than measured off screenshots, since
+   they build with it — the sizes will land on these steps.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.lg-display {                  /* start-screen title */
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight, 700);
+  font-size: 2.25rem;          /* text-4xl */
+  line-height: 1.1;
+  color: var(--_detail);
+}
+.lg-h1 {                       /* "Level Completed!", "Welcome to Lantern" */
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.875rem;         /* text-3xl */
+  line-height: 1.2;
+}
+.lg-h2 {                       /* card headings */
+  font-size: 1.125rem;         /* text-lg */
+  font-weight: 700;
+}
+.lg-lede    { font-size: 1.125rem; line-height: 1.5; }
+.lg-body    { font-size: 1rem; }
+.lg-small   { font-size: 0.875rem; }
+.lg-muted   { color: var(--muted-foreground); }
+
+.lg-eyebrow {                  /* "LANTERN | 19 AUG 2026" */
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.75rem;          /* text-xs */
+  text-transform: uppercase;
+  letter-spacing: 0.05em;      /* tracking-wider */
+}
+
+.lg-figure {                   /* the big completion time */
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   7. BUTTONS
+   Three distinct treatments appear across their screens:
+     · start  — near-black fully-round pill (start screen Play)
+     · primary/outline — flat pill in detail, or white with a hairline border
+                         (completed screen Share / newsletter)
+     · board  — a raised pair below the grid (Trace's Clear / Hint), the only
+                skeuomorphic element in the system. Appears to be scoped to
+                in-board actions; the flat pills are used everywhere else.
+                [SCREENSHOT]
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.lg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0.875rem 1.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 200ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.lg-btn:active { transform: scale(0.98); }
+.lg-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+.lg-btn--start   { background: oklch(0.19 0 0); color: #fff; }
+.lg-btn--primary { background: var(--_detail); color: var(--_on-detail); }
+.lg-btn--outline { background: var(--background); color: var(--foreground); border-color: var(--border); }
+.lg-btn--block   { width: 100%; }
+
+/* Board action pair. Raised edge = hard box-shadow, no blur. */
+.lg-btn--board {
+  flex: 1;
+  font-size: 1rem;
+  padding: 0.75rem 1rem;
+  background: color-mix(in oklch, var(--_surface) 22%, var(--background));
+  color: var(--muted-foreground);
+  border-color: color-mix(in oklch, var(--_surface) 45%, var(--background));
+}
+.lg-btn--boardPrimary {
+  background: var(--_accent);
+  color: var(--_on-accent);
+  border-color: color-mix(in oklch, var(--_detail) 45%, var(--_accent));
+  box-shadow: 0 3px 0 color-mix(in oklch, var(--_detail) 55%, var(--_accent));
+}
+.lg-btn--boardPrimary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in oklch, var(--_detail) 55%, var(--_accent));
+}
+.lg-btnrow { display: flex; gap: 0.75rem; width: 100%; }
+
+.lg-textbtn {                  /* "Skip", "Back to puzzle" */
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   8. CARDS
+   Note: the tenant theme sets --card to oklch(0.9158 0 89.9), a light grey,
+   but the completed-screen cards read as pure white against the lavender
+   tint. Using --background here; --card is presumably in use on the settings
+   sheet, which is the screen still missing.  [SCREENSHOT]
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.lg-card {
+  background: var(--background);
+  border-radius: 1rem;         /* --radius-2xl */
+  padding: 1.5rem 1.25rem;
+  width: 100%;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.06), 0 1px 3px oklch(0 0 0 / 0.04);
+}
+
+/* Cross-promo tile: filled in the *target* game's surface colour. */
+.lg-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--lg-radius);
+  background: var(--tile-surface, var(--_surface));
+  color: var(--foreground);
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+  flex: 1;
+}
+.lg-tile__name { font-family: var(--font-heading); font-weight: 700; font-size: 0.9375rem; }
+.lg-tile__line { font-size: 0.8125rem; }
+
+/* Streak row: seven days, today filled in detail. */
+.lg-streak      { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
+.lg-streak__day { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.lg-streak__dot {
+  width: 34px; height: 34px; border-radius: 999px;
+  background: var(--muted);
+  display: grid; place-items: center;
+}
+.lg-streak__dot--on { background: var(--_detail); color: var(--_on-detail); }
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   9. BOARD
+   Their grid treatment: white cells, hairline grey lines, container at
+   --radius with a faint shadow. The lines are produced by a 1px gap over a
+   border-coloured backing so interior and exterior weights match.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.lg-board {
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--lg-radius);
+  overflow: hidden;
+  width: 100%;
+  box-shadow: 0 1px 3px oklch(0 0 0 / 0.08);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.lg-cell {
+  aspect-ratio: 1;
+  background: var(--background);
+  display: grid;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.lg-cell--lit    { background: var(--lantern-lit); }
+.lg-cell--hedge  { background: var(--lantern-hedge); cursor: default; }
+
+.lg-cell__clue {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(0.9rem, 4.4vw, 1.25rem);
+  color: var(--lantern-hedge-ink);
+  line-height: 1;
+}
+
+/* A placed lantern. Flat filled circle at ~62% of the cell, matching the dot
+   proportion on their Colour Connect board. No ring, no gradient — the
+   contrast against the pale lit wash does the work. */
+.lg-lantern {
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--lantern-glow);
+  animation: lg-place 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes lg-place { from { transform: scale(0.4); opacity: 0; } }
+
+/* Pencil mark — a player note that a cell stays empty. */
+.lg-mark {
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+/* Flower glyphs. Drawn to lucide's conventions (24 viewBox, 2px stroke,
+   round caps and joins) so real lucide icons can be dropped in — moon, sun,
+   and a paired form for the twins.
+
+   Satisfaction is NOT the same as being lit, and differs per flower:
+     moonflower  satisfied when DARK   — the solver excludes any cell whose
+                 row or column run can see it, so light scorches it
+     sunflower   satisfied when lit on both axes independently
+     twinflower  satisfied when lit AND sharing one lantern with its pair
+   So the state class is set by the engine, never derived from --lit. */
+.lg-flower       { width: 58%; height: 58%; color: var(--muted-foreground); transition: color 150ms; }
+.lg-flower--ok   { color: var(--lantern-glow-deep); }
+.lg-flower--bad  { color: var(--destructive); }
+.lg-twin__id {
+  position: absolute;
+  right: 3px; bottom: 1px;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+/* Conflict. Uses their own primitives: --destructive plus the shake
+   keyframe copied verbatim from the Word Between bundle. */
+.lg-cell--conflict { background: color-mix(in oklch, var(--destructive) 18%, var(--background)); }
+.lg-cell--conflict .lg-lantern { background: var(--destructive); }
+
+@keyframes shake {
+  0%, 100% { transform: translate(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translate(-2px); }
+  20%, 40%, 60%, 80%      { transform: translate(2px); }
+}
+.animate-shake { animation: 0.6s shake; }
+
+/* Win feedback, verbatim from their bundle. */
+@keyframes celebrate {
+  0%, 100% { transform: scale(1); }
+  40%      { transform: scale(1.08); }
+}
+.animate-celebrate { animation: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) celebrate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-lantern, .animate-shake, .animate-celebrate { animation: none; }
+  .lg-cell, .lg-btn, .lg-iconbtn { transition: none; }
+}
