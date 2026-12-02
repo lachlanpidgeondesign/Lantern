@@ -75,6 +75,7 @@
 
 /* ── base ─────────────────────────────────────────────────────────────── */
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html,body{overscroll-behavior:none}
 body{
   font-family:var(--font-body);font-weight:500;
@@ -121,7 +122,7 @@ svg{display:block}
 
 /* board action pair — the one raised treatment in their system [S] */
 .btnrow{display:flex;gap:.75rem;width:100%}
-.btn--board{flex:1;padding:.75rem 1rem;
+.btn--board{flex:1;padding:.75rem .5rem;gap:.375rem;white-space:nowrap;
   background:color-mix(in oklch,var(--_surface) 22%,var(--background));
   color:var(--muted-foreground);
   border-color:color-mix(in oklch,var(--_surface) 45%,var(--background))}
@@ -141,7 +142,7 @@ svg{display:block}
   align-items:center;width:100%;max-width:32rem;margin-inline:auto;padding:4px .5rem}
 .nav__l{display:flex;align-items:center;gap:.25rem;min-width:0}
 .nav__m{display:flex;justify-content:center}
-.nav__r{display:flex;justify-self:end}
+.nav__r{display:flex;justify-self:end;gap:.5rem}
 .timer{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;
   width:40px;height:40px;border-radius:25px;background:var(--muted);
@@ -270,6 +271,19 @@ svg{display:block}
 .rulechip{flex:0 0 42px;height:42px;border-radius:8px;background:var(--background);
   border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;image-rendering:pixelated}
 .rulechip .spr{width:100%;height:100%}
+.rulechip--bad{background:color-mix(in oklch,var(--destructive) 18%,var(--background))}
+.rulechip--lg{flex:none;width:64px;height:64px}
+.hud--bad{color:var(--destructive)}
+@media (max-width:400px){.btn--board svg{display:none}}
+
+/* ── flower intro ─────────────────────────────────────────────────────── */
+.intro{display:grid;gap:1rem;justify-items:center;padding:1.5rem;max-width:22rem}
+.demos{display:flex;gap:1.5rem;justify-content:center;align-items:flex-end}
+.demo{display:grid;gap:.375rem;justify-items:center}
+.demo__l{font-size:.8125rem;font-weight:700}
+.demo__l--bad{color:var(--destructive)}
+.demo__l--ok{color:#2a7a3e}
+:root.dark .demo__l--ok{color:#6fcf8a}
 
 /* ── pause overlay ────────────────────────────────────────────────────── */
 .pause{position:fixed;inset:0;z-index:60;display:none;place-items:center;
@@ -284,9 +298,9 @@ svg{display:block}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;
   background:var(--popover);border-radius:1rem 1rem 0 0;padding:.75rem 1rem 2rem;
   max-width:32rem;margin-inline:auto;transform:translateY(101%);
-  transition:transform .28s cubic-bezier(.32,.72,0,1);
-  box-shadow:0 -8px 32px oklch(0 0 0/.18)}
-.sheet.on{transform:translateY(0)}
+  max-height:85dvh;overflow-y:auto;
+  transition:transform .28s cubic-bezier(.32,.72,0,1)}
+.sheet.on{transform:translateY(0);box-shadow:0 -8px 32px oklch(0 0 0/.18)}
 .sheet__grip{width:36px;height:4px;border-radius:999px;background:var(--border);
   margin:0 auto .75rem}
 .row{display:flex;align-items:center;gap:.75rem;width:100%;padding:.875rem .25rem;
@@ -314,7 +328,8 @@ svg{display:block}
 
 .toast{position:fixed;left:50%;bottom:1.75rem;z-index:90;transform:translate(-50%,1rem);
   background:oklch(0.19 0 0);color:#fff;font-size:.875rem;font-weight:700;
-  padding:.625rem 1.125rem;border-radius:999px;opacity:0;transition:.22s;pointer-events:none}
+  padding:.625rem 1.125rem;border-radius:999px;opacity:0;transition:.22s;pointer-events:none;
+  width:max-content;max-width:calc(100vw - 2rem);text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 @media (prefers-reduced-motion:reduce){
@@ -332,8 +347,9 @@ svg{display:block}
       <div id="mark-lg"></div>
       <h1 class="display">Lantern</h1>
       <p style="font-size:1rem">Light the garden</p>
+      <p class="small">3 puzzles, each a little bigger</p>
       <button class="btn btn--start btn--block" style="max-width:18rem" data-go="play">Play</button>
-      <p class="small" style="font-weight:700" id="start-date"></p>
+      <p class="small" style="font-weight:700" id="start-date" hidden></p>
     </div>
   </section>
 
@@ -361,6 +377,9 @@ svg{display:block}
         </div>
         <div class="nav__m" id="mark-sm"></div>
         <div class="nav__r">
+          <button class="iconbtn" id="rulesBtn" aria-label="Rules">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 18h.01"/></svg>
+          </button>
           <button class="iconbtn" id="menuBtn" aria-label="Settings">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
           </button>
@@ -368,18 +387,24 @@ svg{display:block}
       </nav>
     </div>
     <div class="content" style="gap:1rem;padding-top:1rem">
-      <p class="small muted" id="hud">Light every square. No lantern may see another.</p>
+      <p class="eyebrow" id="progress"></p>
+      <p class="small muted" id="hud"></p>
       <div class="board" id="board"></div>
-      <div class="btnrow">
+      <div class="btnrow" id="actions">
+        <button class="btn btn--board btn--boardPrimary" id="undoBtn" disabled>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          Undo
+        </button>
         <button class="btn btn--board btn--boardPrimary" id="clearBtn">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7l-4-4 9-9 8 8z"/><path d="m14 5 5 5"/></svg>
-          Clear
+          <span id="clearLbl">Clear</span>
         </button>
         <button class="btn btn--board btn--boardPrimary" id="hintBtn">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
-          Hint <span style="font-weight:500">(+30s)</span>
+          Hint <span style="font-weight:500">+30s</span>
         </button>
       </div>
+      <button class="btn btn--primary btn--block" id="continueBtn" style="max-width:18rem" hidden>Continue</button>
     </div>
   </section>
 
@@ -391,19 +416,20 @@ svg{display:block}
     <div class="content" style="gap:.75rem">
       <div id="mark-done"></div>
       <p class="eyebrow" id="done-id"></p>
-      <h2 class="h1" id="done-title" style="margin-bottom:.25rem">Level Completed!</h2>
+      <h2 class="h1" id="done-title" style="margin-bottom:.25rem">Puzzle complete!</h2>
 
       <div class="card">
         <p class="small" style="text-transform:uppercase">Time</p>
         <p class="figure" id="done-time" style="margin:.25rem 0 .5rem">00:00</p>
         <p id="done-band" style="margin-bottom:1.25rem">Way ahead of the curve</p>
-        <button class="btn btn--primary btn--block" id="shareBtn" style="margin-bottom:.75rem">Share</button>
-        <button class="btn btn--outline btn--block">Sign up for the newsletter</button>
+        <button class="btn btn--primary btn--block" id="nextBtn" style="margin-bottom:.75rem">Next puzzle</button>
+        <button class="btn btn--outline btn--block" id="shareBtn">Share</button>
+        <button class="btn btn--outline btn--block" hidden>Sign up for the newsletter</button>
       </div>
 
-      <p class="small" id="countdown" style="margin:.25rem 0"></p>
+      <p class="small" id="countdown" style="margin:.25rem 0" hidden></p>
 
-      <div class="card">
+      <div class="card" hidden>
         <h3 class="h2" style="margin-bottom:.875rem">More games</h3>
         <div class="btnrow">
           <button class="tile" style="--tile:var(--game-guessr-surface)">
@@ -415,7 +441,7 @@ svg{display:block}
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" hidden>
         <h3 class="h2" style="margin-bottom:1rem" id="streak-title">1-day streak</h3>
         <div class="streak" id="streak"></div>
       </div>
@@ -442,6 +468,18 @@ svg{display:block}
       <button class="btn btn--primary" id="resumeBtn" style="min-width:12rem">Resume</button>
     </div>
   </div>
+
+  <!-- ══ FLOWER INTRO — shown the first time a flower appears ═══════════ -->
+  <div class="pause" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-name">
+    <div class="intro">
+      <p class="eyebrow">New in this puzzle</p>
+      <div class="rulechip rulechip--lg" id="intro-spr"></div>
+      <h2 class="h1" id="intro-name"></h2>
+      <p class="lede" id="intro-rule"></p>
+      <div class="demos" id="intro-demos"></div>
+      <button class="btn btn--primary" id="intro-ok" style="min-width:12rem">Got it</button>
+    </div>
+  </div>
 </div>
 
 <!-- ══ SHEET ════════════════════════════════════════════════════════════ -->
@@ -453,7 +491,7 @@ svg{display:block}
     <span class="row__t">How to play</span>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground)"><path d="m9 18 6-6-6-6"/></svg>
   </button>
-  <button class="row" id="r-archive">
+  <button class="row" id="r-archive" hidden>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
     <span class="row__t">Archive</span>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground)"><path d="m9 18 6-6-6-6"/></svg>
@@ -468,7 +506,7 @@ svg{display:block}
     <span class="row__t">Dark mode</span>
     <button class="sw" id="sw-dark" aria-label="Dark mode"></button>
   </div>
-  <div class="row">
+  <div class="row" hidden>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
     <span class="row__t">Puzzle size<br><span class="small muted">Prototype only — not in the live product</span></span>
     <span class="seg" id="seg-tier">
@@ -479,10 +517,48 @@ svg{display:block}
   </div>
 </div>
 
+<div class="sheet" id="rules" role="dialog" aria-label="Rules">
+  <div class="sheet__grip"></div>
+  <h2 class="h2" style="text-align:left;padding:0 .25rem">Rules</h2>
+  <div id="rules-list" style="padding:0 .25rem .75rem"></div>
+  <button class="btn btn--primary btn--block" id="rules-close">Back to puzzle</button>
+</div>
+
 <div class="toast" id="toast">Copied</div>
 
 <script>
 "use strict";
+
+/* ══ PLAYTEST LOGGING ═══════════════════════════════════════════════════════
+   Paste the Apps Script web app URL (see sheet-logger.gs) here. While it's
+   empty, events are only printed to the console.
+   Optional: add ?src=remote / ?src=unmoderated to the link to tag sessions. */
+const SHEET_URL = "";
+
+const SID = (() => {
+  const fresh = () => [...crypto.getRandomValues(new Uint8Array(4))]
+    .map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  try {
+    let id = sessionStorage.getItem("lantern.sid");
+    if (!id) { id = fresh(); sessionStorage.setItem("lantern.sid", id); }
+    return id;
+  } catch { return fresh(); }
+})();
+const SRC = (new URLSearchParams(location.search).get("src") || "")
+  .replace(/[^\w-]/g, "").slice(0, 24);
+
+function logRow(event, data) {
+  return { sid: SID, src: SRC, t: new Date().toISOString(), event,
+    tier: S.tier, elapsed: S.seconds + S.penalty, data };
+}
+function log(event, data = {}) {
+  const row = logRow(event, data);
+  console.info("[lantern]", event, data);
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true,
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(row) }).catch(() => {});
+}
 
 /* ════════════════════════════════════════════════════════════════════════
    LEVEL PACK
@@ -498,6 +574,8 @@ svg{display:block}
 const PACK = {"2026-08-12":{"easy":{"grid":[[2,null,null,null,null,null],[null,null,null,null,null,null],[null,2,null,null,null,null],[null,null,null,null,null,null],["#",null,null,null,null,null],[null,null,"#",null,0,"*"]],"solution":[[0,1],[1,0],[2,2],[3,1],[4,3],[5,0]],"stats":{"hedges":5,"stones":3,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":6,"unique":true}},"medium":{"grid":[["#",null,null,null,null,null,null],["t1",3,null,"#",null,"*",null],[null,null,"#",null,null,3,null],[null,null,null,1,null,null,null],[null,null,null,null,"t1",null,null],[null,null,null,null,null,null,null],["s",null,null,null,null,null,null]],"solution":[[0,1],[1,2],[2,1],[2,4],[2,6],[3,2],[3,5],[4,0],[6,3]],"stats":{"hedges":6,"stones":3,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}},"hard":{"grid":[["*",null,null,null,"#","#","*","#"],[null,null,null,null,null,null,null,null],[1,null,null,2,null,null,null,null],["t1",null,null,2,null,null,null,"#"],[null,"s",null,null,null,null,2,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,"t1",null],[null,null,"#",null,"#","#",null,null]],"solution":[[1,3],[2,1],[2,4],[3,2],[3,5],[4,3],[4,7],[5,6],[6,0]],"stats":{"hedges":11,"stones":4,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}}},"2026-08-13":{"easy":{"grid":[[null,null,null,null,null,null],[null,null,null,3,null,null],[null,null,null,null,null,null],[null,null,null,null,"#",null],["*",null,null,null,null,"#"],[null,null,"#",null,null,null]],"solution":[[0,3],[1,2],[1,4],[2,5],[3,3],[5,1],[5,4]],"stats":{"hedges":4,"stones":1,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,2,null,null,"t1","#",null],[null,"#",null,null,null,null,null],[null,"#",null,null,null,null,"#"],[null,null,null,null,null,"*",null],[null,null,null,null,null,null,null],[null,null,null,"#",null,1,null],["s",null,null,null,null,null,"t1"]],"solution":[[0,0],[0,2],[1,6],[2,3],[4,1],[5,6],[6,4]],"stats":{"hedges":7,"stones":2,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":7,"unique":true}},"hard":{"grid":[[2,null,null,"t1",null,2,null,null],[null,null,0,null,"#",null,null,null],[null,null,null,null,null,null,null,null],[null,"#",null,null,null,null,"t1",null],[null,null,null,"s",null,null,"#",null],[null,null,"*",null,"#","#",null,null],[2,null,null,1,null,null,null,null],[null,null,null,null,null,null,null,"#"]],"solution":[[0,1],[0,6],[1,0],[1,5],[2,7],[3,3],[4,4],[5,6],[6,1],[6,4],[7,0]],"stats":{"hedges":11,"stones":5,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":11,"unique":true}}},"2026-08-14":{"easy":{"grid":[[2,null,null,null,null,null],[null,null,null,null,1,null],[null,null,2,null,null,null],[null,null,null,null,null,null],[null,null,"#",null,null,null],[null,null,"*",null,"#",null]],"solution":[[0,1],[1,0],[1,5],[2,3],[3,2],[4,4]],"stats":{"hedges":5,"stones":3,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":6,"unique":true}},"medium":{"grid":[[null,2,null,null,null,null,null],[null,null,null,null,"*","#",null],[null,null,null,null,null,null,"t1"],[1,null,null,null,null,null,"#"],[null,null,null,null,"#",null,"s"],[null,"t1",null,null,null,null,null],[null,null,null,"#",null,null,"#"]],"solution":[[0,0],[0,2],[1,6],[2,1],[3,3],[4,0],[4,5],[5,6],[6,4]],"stats":{"hedges":7,"stones":2,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}},"hard":{"grid":[[null,"*","#","#",null,null,null,null],[null,null,"#",null,null,3,null,null],[null,null,null,"#",null,null,null,"#"],[null,"t1",null,null,null,null,null,null],["#",null,"s",null,null,null,2,null],[null,null,null,null,"t1","#",null,null],[null,null,null,null,null,null,null,null],[null,0,null,null,null,null,0,null]],"solution":[[0,5],[1,0],[1,3],[1,6],[2,2],[2,5],[3,4],[4,3],[4,7],[5,0],[5,6],[6,5]],"stats":{"hedges":11,"stones":4,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":12,"unique":true}}},"2026-08-15":{"easy":{"grid":[[null,null,null,null,null,null],[null,"*",null,null,null,null],[null,null,null,null,null,null],[null,null,null,"#",2,null],[null,null,3,null,"#",null],[null,null,null,null,null,"#"]],"solution":[[0,3],[2,4],[3,2],[3,5],[4,0],[4,3],[5,2]],"stats":{"hedges":5,"stones":2,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,null,null,null,null,"t1",null],[null,null,null,1,"t1",null,null],[null,"*",null,null,null,"#",null],[null,1,null,null,null,null,null],[null,null,null,"#",null,null,null],[1,"#","#",null,null,null,null],[null,null,null,"s",null,null,null]],"solution":[[0,0],[1,2],[1,5],[2,6],[3,3],[4,1],[4,4],[5,3],[6,0]],"stats":{"hedges":7,"stones":3,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}},"hard":{"grid":[[null,null,null,null,null,null,null,null],[1,null,null,null,null,null,null,"#"],[1,null,1,null,"*","*",null,null],[null,null,null,null,null,null,"#",null],[null,null,null,null,"#",null,null,null],["t1",null,null,null,null,null,1,null],[null,null,"#",null,null,null,0,null],[null,null,null,"t1","s",null,null,null]],"solution":[[0,0],[1,6],[2,1],[3,3],[3,7],[4,6],[5,2],[6,4],[7,0]],"stats":{"hedges":9,"stones":5,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}}},"2026-08-16":{"easy":{"grid":[[null,null,null,"#",null,null],[null,2,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,"#",null,null,null,"*"],[null,null,"#",null,null,null]],"solution":[[0,1],[0,4],[1,2],[2,0],[3,1],[5,1],[5,3]],"stats":{"hedges":4,"stones":1,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,"t1",null,null,null,null,"#"],[null,null,null,null,"#",null,"*"],[null,"s",null,null,null,null,null],[null,null,null,null,null,null,0],[null,1,null,null,null,"#",null],[null,null,null,null,null,"*",null],[null,null,null,"t1","#",null,null]],"solution":[[0,3],[1,1],[2,5],[3,2],[4,0],[4,4],[6,1],[6,6]],"stats":{"hedges":6,"stones":2,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":8,"unique":true}},"hard":{"grid":[[null,null,null,null,null,null,null,null],[1,null,null,null,null,1,null,null],[null,null,null,null,"t1",null,null,"#"],["#",null,null,null,1,"*",null,null],[null,null,null,null,"#","#",null,null],[null,"t1",null,null,null,"*",null,null],[null,null,null,null,"s",null,null,"#"],[null,null,null,null,null,null,"#",null]],"solution":[[0,0],[1,2],[1,6],[2,1],[3,3],[4,7],[6,0],[7,4],[7,7]],"stats":{"hedges":9,"stones":3,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":9,"unique":true}}},"2026-08-17":{"easy":{"grid":[[null,null,null,"#",null,null],[null,2,null,null,null,null],[null,null,null,null,null,null],[null,1,null,null,null,null],[null,null,null,null,"*",null],[null,null,null,null,"#","#"]],"solution":[[0,0],[0,5],[1,2],[2,1],[3,3],[5,1]],"stats":{"hedges":5,"stones":2,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":6,"unique":true}},"medium":{"grid":[[null,null,2,null,null,null,0],[null,"s",null,null,null,null,null],[null,null,"#",null,null,null,null],[null,null,null,"t1",0,null,null],[null,null,null,null,null,null,null],[null,"#",null,"*",null,null,null],["t1",null,null,null,null,1,null]],"solution":[[0,1],[0,4],[1,2],[2,5],[3,0],[3,6],[4,2],[6,4]],"stats":{"hedges":6,"stones":4,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":8,"unique":true}},"hard":{"grid":[[null,null,null,"s",null,null,"#","*"],[null,null,null,null,null,null,null,null],["#",null,null,null,null,null,null,"*"],[null,"#",null,2,null,null,null,null],[null,null,2,null,null,null,null,null],["t1",null,null,null,null,null,null,null],[null,null,null,null,null,null,null,2],["#",null,"#","t1",null,null,"#",null]],"solution":[[0,1],[1,3],[3,0],[3,2],[3,4],[4,1],[4,5],[5,3],[6,6],[7,7]],"stats":{"hedges":9,"stones":3,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":10,"unique":true}}},"2026-08-18":{"easy":{"grid":[["*",2,null,"#",null,null],[null,null,null,null,1,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,2],["#",null,null,null,null,null]],"solution":[[0,2],[0,4],[1,1],[2,5],[3,3],[4,4],[5,5]],"stats":{"hedges":5,"stones":3,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,null,null,null,2,null,null],[null,"t1",null,null,null,null,1],["t1",null,null,null,"#",null,null],["*",null,"#","s",null,"#",null],[null,null,null,null,null,null,null],[null,null,null,null,null,"#",null],[null,null,null,null,2,null,null]],"solution":[[0,2],[0,5],[1,4],[2,1],[2,6],[3,4],[4,5],[5,2],[6,3],[6,5]],"stats":{"hedges":7,"stones":3,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":10,"unique":true}},"hard":{"grid":[[null,null,null,null,"t1","#","s",null],[null,null,null,null,null,null,null,null],["*",null,null,null,"#",1,null,null],[null,null,"t1",null,null,2,null,null],[null,null,"#",0,null,null,"#",null],[null,null,null,null,null,null,null,"#"],[1,null,null,null,null,null,null,"#"],[null,null,null,null,null,1,null,null]],"solution":[[0,2],[0,7],[1,3],[2,6],[3,4],[4,1],[4,5],[5,2],[6,3],[7,0],[7,6]],"stats":{"hedges":11,"stones":5,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":11,"unique":true}}},"2026-08-19":{"easy":{"grid":[["*","#",null,null,null,null],[null,null,"#",null,null,null],[null,null,null,4,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],["#",null,null,null,"#",null]],"solution":[[0,2],[1,1],[1,3],[2,2],[2,4],[3,3],[4,5]],"stats":{"hedges":5,"stones":1,"moonflowers":1,"sunflowers":0,"twinpairs":0,"lanterns":7,"unique":true}},"medium":{"grid":[[null,"#",null,null,"#",null,null],[null,null,null,null,null,"t1",null],[null,null,null,"t1",null,null,null],[null,"s",null,null,null,"#",null],[1,null,"*",null,null,null,null],[null,"#",null,null,null,null,null],[null,0,null,null,null,null,"#"]],"solution":[[0,0],[0,3],[1,1],[2,5],[3,4],[5,0],[5,6],[6,5]],"stats":{"hedges":7,"stones":2,"moonflowers":1,"sunflowers":1,"twinpairs":1,"lanterns":8,"unique":true}},"hard":{"grid":[[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,0,null],[null,"t1",null,null,2,null,null,null],[null,null,null,null,"#",null,"*",null],[0,null,null,null,null,"#",null,null],[null,null,"t1","*","#",null,"#","#"],[null,"s",null,2,null,null,"#",null],[null,null,"#",null,null,null,null,null]],"solution":[[0,0],[1,4],[2,2],[2,5],[3,1],[4,4],[4,7],[5,5],[6,0],[6,4],[6,7],[7,3]],"stats":{"hedges":11,"stones":4,"moonflowers":2,"sunflowers":1,"twinpairs":1,"lanterns":12,"unique":true}}}};
 
 const TIER_PAR = { easy: 90, medium: 180, hard: 300 };
+const ORDER = ["easy", "medium", "hard"];
+const SIZE = { easy: "6×6", medium: "7×7", hard: "8×8" };
 const BANDS = [
   [0.5, "Way ahead of the curve"],
   [1.0, "Ahead of the curve"],
@@ -510,10 +588,15 @@ const BANDS = [
 const DATES = Object.keys(PACK).sort();
 const TODAY = DATES[DATES.length - 1];
 
+const newStats = () => ({ started: false, moves: 0, undos: 0, clears: 0,
+  issues: { see: 0, moon: 0, over: 0 } });
+
 const S = {
   date: TODAY,
-  tier: "medium",
+  tier: "easy",
   placed: new Map(),        // "r,c" -> "lantern"
+  history: [],              // undo stack of placed-lantern key lists
+  stats: newStats(),        // per-puzzle playtest counters
   seconds: 0,
   penalty: 0,
   hints: 0,
@@ -523,7 +606,9 @@ const S = {
   dark: false,
   sound: true,
   htStep: 0,
-  seenHowTo: false
+  seenHowTo: false,
+  seenFlowers: new Set(),
+  screen: "start"
 };
 
 const $ = s => document.querySelector(s);
@@ -554,10 +639,10 @@ function runs(grid) {
   return { hOf, vOf };
 }
 
-function evaluate() {
-  const g = level().grid, R = g.length, C = g[0].length;
+function evaluate(g = level().grid, placed = S.placed) {
+  const R = g.length, C = g[0].length;
   const { hOf, vOf } = runs(g);
-  const lant = [...S.placed].filter(([, v]) => v === "lantern").map(([k]) => k);
+  const lant = [...placed].filter(([, v]) => v === "lantern").map(([k]) => k);
   const set = new Set(lant);
 
   const litH = {}, litV = {};
@@ -605,33 +690,62 @@ function evaluate() {
 
   /* Per-cell status for rendering. */
   const cells = {};
-  let dark = 0, faults = bad.size;
+  let dark = 0, faults = bad.size, moonLit = 0, sunUnmet = 0, twinUnmet = 0;
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
     const k = r + "," + c, v = g[r][c], kind = kindOf(v);
-    const o = { kind, lit: lit(k), lantern: S.placed.get(k) === "lantern",
-                mark: S.placed.get(k) === "mark", bad: bad.has(k) };
+    const o = { kind, lit: lit(k), lantern: placed.get(k) === "lantern",
+                mark: placed.get(k) === "mark", bad: bad.has(k) };
     if (kind === "path" && !o.lit && !o.lantern) dark++;
     if (kind === "moon") {                       // must stay dark
-      o.ok = !o.lit; if (!o.ok) faults++;
+      o.ok = !o.lit; if (!o.ok) { faults++; moonLit++; }
     } else if (kind === "sun") {                 // both axes
       o.rowLit = (litH[k] || 0) > 0;
       o.colLit = (litV[k] || 0) > 0;
       o.ok = o.rowLit && o.colLit;
       o.half = !o.ok && o.lit;
+      if (!o.ok) sunUnmet++;
     } else if (kind === "twin") {
       o.pair = v; o.ok = o.lit && shared[v] === true;
+      if (!o.ok) twinUnmet++;
     } else if (kind === "hedge" && typeof v === "number") {
       o.clue = clue[k]; if (o.clue.state === "over") faults++;
     }
     cells[k] = o;
   }
 
-  const cluesOk = Object.values(clue).every(c => c.state === "ok");
+  const clueStates = Object.values(clue).map(c => c.state);
+  const cluesOk = clueStates.every(s => s === "ok");
   const flowersOk = Object.values(cells).every(o =>
     (o.kind !== "moon" && o.kind !== "sun" && o.kind !== "twin") || o.ok);
   const win = dark === 0 && bad.size === 0 && cluesOk && flowersOk && lant.length > 0;
 
-  return { cells, R, C, win, dark, faults, placed: lant.length };
+  const issues = { see: bad.size, moon: moonLit,
+    over: clueStates.filter(s => s === "over").length, dark,
+    under: clueStates.filter(s => s === "under").length,
+    sun: sunUnmet, twin: twinUnmet };
+
+  return { cells, R, C, win, dark, faults, issues, placed: lant.length };
+}
+
+/* Most important problem first; the first three are rule breaks. */
+const ISSUE_TEXT = [
+  ["see",   () => "Two lanterns can see each other."],
+  ["moon",  () => "A moonflower is in the light."],
+  ["over",  () => "A stone touches too many lanterns."],
+  ["dark",  n => `${n} square${n > 1 ? "s" : ""} still dark.`],
+  ["under", () => "A stone needs more lanterns next to it."],
+  ["sun",   () => "A sunflower needs light from its row and its column."],
+  ["twin",  () => "The twinflowers must share one lantern."]
+];
+function issueMessage(ev) {
+  if (ev.win) return "Solved! Every square is lit.";
+  if (!ev.placed) return "Tap a square to place a lantern.";
+  for (const [k, f] of ISSUE_TEXT) if (ev.issues[k]) return f(ev.issues[k]);
+  return "";
+}
+function paintHud(node, ev) {
+  node.textContent = issueMessage(ev);
+  node.classList.toggle("hud--bad", ev.faults > 0);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -677,7 +791,7 @@ function paintCell(node, o, v) {
   } else if (o.kind === "twin") {
     node.classList.add("cell--twin", "cell--flower");
     if (o.ok) node.classList.add("twin-done");
-    node.innerHTML = TWIN_SPR + `<span class="twinid">${o.pair.slice(1)}</span>` +
+    node.innerHTML = TWIN_SPR +
       '<span class="flower-tip">One lantern lights both</span>';
   }
 
@@ -707,14 +821,22 @@ function render() {
     paintCell(node, ev.cells[node.dataset.k], g[r][c]);
   }
 
-  $("#hud").textContent = ev.faults
-    ? "Something in the garden isn't happy."
-    : ev.dark
-      ? `${ev.dark} square${ev.dark > 1 ? "s" : ""} still dark`
-      : "Every square lit — check your stones and flowers.";
+  $("#progress").textContent =
+    `Puzzle ${ORDER.indexOf(S.tier) + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
+  paintHud($("#hud"), ev);
+
+  /* playtest: count each time a rule break newly appears */
+  for (const k in S.stats.issues)
+    if (ev.issues[k] && !(prevIssues[k])) S.stats.issues[k]++;
+  prevIssues = ev.issues;
 
   if (ev.win && !S.won) finish();
+
+  $("#undoBtn").disabled = !S.history.length || S.won;
+  $("#actions").hidden = S.won;
+  $("#continueBtn").hidden = !S.won;
 }
+let prevIssues = {};
 
 /* ════════════════════════════════════════════════════════════════════════
    FLOWER HINT OVERLAYS — lines drawn on the board across grid cells
@@ -856,13 +978,16 @@ $("#board").addEventListener("click", e => {
       node.classList.add("tip-on");
       if (kind === "sun") drawSunHint(r, c);
       if (kind === "twin") drawTwinHint(r, c, gv);
+      log("flower_tip", { flower: kind });
     }
     return;
   }
 
+  snapshot();
   const cur = S.placed.get(k);
   if (!cur) S.placed.set(k, "lantern");
   else S.placed.delete(k);
+  S.stats.moves++;
 
   /* close any open flower tips */
   clearFlowerHints();
@@ -871,26 +996,73 @@ $("#board").addEventListener("click", e => {
   render();
 
   /* Their shake primitive, on the offending cell only. */
-  if (S.placed.get(k) === "lantern" && lastEval.cells[k].bad) {
-    node.classList.add("animate-shake");
-    setTimeout(() => node.classList.remove("animate-shake"), 620);
-  }
+  if (S.placed.get(k) === "lantern" && lastEval.cells[k].bad) flash(k, "animate-shake");
 });
 
-$("#clearBtn").onclick = () => { S.placed.clear(); render(); };
+function flash(k, cls) {
+  const node = document.querySelector(`#board [data-k="${k}"]`);
+  if (!node) return;
+  node.classList.add(cls);
+  setTimeout(() => node.classList.remove(cls), 620);
+}
 
+/* ── undo ────────────────────────────────────────────────────────────────────── */
+function snapshot() { S.history.push([...S.placed.keys()]); }
+
+$("#undoBtn").onclick = () => {
+  if (!S.history.length || S.won) return;
+  S.placed = new Map(S.history.pop().map(k => [k, "lantern"]));
+  S.stats.undos++;
+  clearFlowerHints();
+  render();
+};
+
+/* ── clear: needs a second tap within 3s ──────────────────────────────────── */
+let clearArmed = null;
+function disarmClear() {
+  clearTimeout(clearArmed); clearArmed = null;
+  $("#clearLbl").textContent = "Clear";
+}
+$("#clearBtn").onclick = () => {
+  if (S.won || !S.placed.size) return;
+  if (!clearArmed) {
+    $("#clearLbl").textContent = "Tap again";
+    clearArmed = setTimeout(disarmClear, 3000);
+    return;
+  }
+  disarmClear();
+  snapshot();
+  S.placed.clear();
+  S.stats.clears++;
+  clearFlowerHints();
+  render();
+};
+
+/* ── hint: remove a wrong lantern first, otherwise add a correct one ──── */
 $("#hintBtn").onclick = () => {
+  if (S.won) return;
   const sol = level().solution.map(([r, c]) => r + "," + c);
-  const next = sol.find(k => S.placed.get(k) !== "lantern");
-  if (!next) return;
-  S.placed.set(next, "lantern");
+  const wrong = [...S.placed.keys()].filter(k => !sol.includes(k));
+  const remove = wrong.find(k => lastEval.cells[k].bad) || wrong[0];
+  const add = sol.find(k => S.placed.get(k) !== "lantern");
+  if (!remove && !add) return;
+
+  snapshot();
+  if (remove) S.placed.delete(remove);
+  else S.placed.set(add, "lantern");
   S.penalty += 30; S.hints++;
+  log("hint", { action: remove ? "remove" : "add", n: S.hints });
+  clearFlowerHints();
   if (!S.running) startClock();
   render();
-  const node = document.querySelector(`[data-k="${next}"]`);
-  if (node) { node.classList.add("animate-celebrate");
-    setTimeout(() => node.classList.remove("animate-celebrate"), 520); }
-  toast("Hint used · +30s");
+  $("#timer").textContent = mmss(S.seconds + S.penalty);
+  if (remove) {
+    flash(remove, "animate-shake");
+    toast("Removed a lantern that isn't in the solution · +30s");
+  } else {
+    flash(add, "animate-celebrate");
+    toast("Added a lantern · +30s");
+  }
 };
 
 /* ── clock ─────────────────────────────────────────────────────────────── */
@@ -908,7 +1080,10 @@ function stopClock() { S.running = false; clearInterval(tick); }
 
 /* ── pause ─────────────────────────────────────────────────────────────── */
 $("#pauseBtn").onclick = () => { stopClock(); $("#pause").classList.add("on"); };
-$("#resumeBtn").onclick = () => { $("#pause").classList.remove("on"); startClock(); };
+$("#resumeBtn").onclick = () => {
+  $("#pause").classList.remove("on");
+  if (S.placed.size && !S.won) startClock();
+};
 
 /* ── completion ────────────────────────────────────────────────────────── */
 function wake() {
@@ -924,18 +1099,40 @@ function wake() {
   }
 }
 
+let doneT = null;
 function finish() {
-  S.won = true; stopClock();
+  S.won = true; stopClock(); disarmClear();
   S.solved.add(S.date + "|" + S.tier);
   const total = S.seconds + S.penalty;
   const ratio = total / TIER_PAR[S.tier];
+  const idx = ORDER.indexOf(S.tier), last = idx === ORDER.length - 1;
   $("#done-time").textContent = mmss(total);
   $("#done-band").textContent = BANDS.find(([t]) => ratio <= t)[1];
-  $("#done-id").textContent = `Lantern | ${fmtShort(S.date)}`;
-  buildStreak();
+  $("#done-id").textContent = `Puzzle ${idx + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
+  $("#done-title").textContent = last ? "All puzzles complete!" : "Puzzle complete!";
+  $("#nextBtn").hidden = last;
+  if (!last) $("#nextBtn").textContent = `Next puzzle (${SIZE[ORDER[idx + 1]]})`;
+
+  log("puzzle_complete", { secs: S.seconds, penalty: S.penalty, total,
+    hints: S.hints, moves: S.stats.moves, undos: S.stats.undos,
+    clears: S.stats.clears, issues: S.stats.issues });
+  if (last) log("all_done");
+
   wake();
-  setTimeout(() => { go("done"); $("#done-title").classList.add("animate-celebrate"); }, 3500);
+  doneT = setTimeout(showDone, 3500);
 }
+function showDone() {
+  clearTimeout(doneT);
+  go("done");
+  $("#done-title").classList.add("animate-celebrate");
+}
+$("#continueBtn").onclick = showDone;
+
+$("#nextBtn").onclick = () => {
+  S.tier = ORDER[ORDER.indexOf(S.tier) + 1];
+  resetRound();
+  go("play");
+};
 
 $("#shareBtn").onclick = async () => {
   const g = level().grid, ev = evaluate();
@@ -956,100 +1153,87 @@ $("#shareBtn").onclick = async () => {
 };
 
 /* ════════════════════════════════════════════════════════════════════════
-   HOW TO PLAY — step 1 is a playable mini-puzzle, step 2 is rules ref
+   HOW TO PLAY — three tiny playable boards, one core rule each.
+   Flowers are taught in-game the first time each appears.
    ════════════════════════════════════════════════════════════════════════ */
 
 /* ── Tutorial puzzle engine ──────────────────────────────────────────── */
-const TUTO_GRID = [
-  [null, null, null, null],
-  [null,  1,  "#",  null],
-  [null, null, null, null],
-  ["#", "*", "#",  null]
+const STEPS = [
+  {
+    t: "Light the garden",
+    b: "Tap a square to place a <b>lantern</b>. Its light shines along its row and column until a <b>hedge</b> blocks it. Light every square.",
+    grid: [[null, null, null], [null, "#", null], [null, null, null]],
+    preset: []
+  },
+  {
+    t: "Lanterns can't see each other",
+    b: "Two lanterns can't share a row or column unless a hedge is between them. Move one so every square stays lit.",
+    grid: [[null, null, null], [null, null, null], [null, null, null]],
+    preset: ["0,0", "0,2", "2,1"]
+  },
+  {
+    t: "Numbered stones",
+    b: "A <b>stone</b> must touch exactly that many lanterns: above, below, left or right. Light every square.",
+    grid: [[null, null, null, null], [null, 1, "#", null], [null, null, null, null], ["#", "#", "#", null]],
+    preset: []
+  }
 ];
-const TUTO_SOL = [[0,1],[2,0],[1,3]];
-let tutoPlaced = new Map();
-let tutoSolved = false;
-
-function tutoEval() {
-  const g = TUTO_GRID, R = 4, C = 4;
-  /* reuse the main engine by temporarily swapping state */
-  const ps = S.placed, ds = S.date, ts = S.tier;
-  PACK.__tuto = { tuto: { grid: g, solution: TUTO_SOL } };
-  S.date = "__tuto"; S.tier = "tuto";
-  S.placed = tutoPlaced;
-  const ev = evaluate();
-  S.placed = ps; S.date = ds; S.tier = ts;
-  delete PACK.__tuto;
-  return ev;
-}
+let tutoPlaced = new Map(), tutoSolved = false, tutoT0 = 0, tutoMoves = 0;
 
 function tutoRender() {
   const board = $("#tuto-board");
   if (!board) return;
-  const ev = tutoEval();
-  const g = TUTO_GRID;
-  /* build cells on first render */
-  if (board.childElementCount !== 16) {
-    board.innerHTML = "";
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
-      const node = el("div"); node.dataset.k = r + "," + c;
-      board.appendChild(node);
-    }
-  }
+  const g = STEPS[S.htStep].grid;
+  const ev = evaluate(g, tutoPlaced);
   for (const node of board.children) {
-    if (!node.dataset.k) continue;
     const [r, c] = node.dataset.k.split(",").map(Number);
     paintCell(node, ev.cells[node.dataset.k], g[r][c]);
   }
-  /* check win */
-  const btn = $("#ht-next");
-  const hud = $("#tuto-hud");
-  if (ev.win) {
+  paintHud($("#tuto-hud"), ev);
+  if (ev.win && !tutoSolved) {
     tutoSolved = true;
-    btn.disabled = false;
-    btn.textContent = "Next";
-    if (hud) hud.textContent = "Solved! Every square is lit.";
-  } else {
-    if (hud) {
-      if (ev.faults) hud.textContent = "Something isn't right — check the red cells.";
-      else if (ev.dark) hud.textContent = `${ev.dark} square${ev.dark > 1 ? "s" : ""} still dark.`;
-      else hud.textContent = "Almost — check your stones and flowers.";
-    }
+    log("tutorial_step", { step: S.htStep + 1,
+      secs: Math.round((Date.now() - tutoT0) / 1000), moves: tutoMoves });
+    paintNext();
   }
 }
 
-function buildTutoBoard() {
-  tutoPlaced = new Map();
-  tutoSolved = false;
+function buildTutoBoard(step) {
+  tutoPlaced = new Map(step.preset.map(k => [k, "lantern"]));
+  tutoSolved = false; tutoT0 = Date.now(); tutoMoves = 0;
+  const R = step.grid.length, C = step.grid[0].length;
 
   const wrap = el("div");
-  wrap.style.width = "100%"; wrap.style.maxWidth = "14rem";
+  wrap.style.width = "100%"; wrap.style.maxWidth = (C * 3.5) + "rem";
 
   const board = el("div", "board");
   board.id = "tuto-board";
-  board.style.gridTemplateColumns = "repeat(4,1fr)";
+  board.style.gridTemplateColumns = `repeat(${C},1fr)`;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const node = el("div"); node.dataset.k = r + "," + c;
+    board.appendChild(node);
+  }
   board.addEventListener("click", e => {
     const node = e.target.closest("[data-k]");
     if (!node || tutoSolved) return;
     const k = node.dataset.k;
     const [r, c] = k.split(",").map(Number);
-    const gv = TUTO_GRID[r][c];
-    if (isHedge(gv)) return;
-    if (kindOf(gv) !== "path") return;
-    const cur = tutoPlaced.get(k);
-    if (!cur) tutoPlaced.set(k, "lantern");
-    else tutoPlaced.delete(k);
+    if (kindOf(step.grid[r][c]) !== "path") return;
+    if (tutoPlaced.has(k)) tutoPlaced.delete(k);
+    else tutoPlaced.set(k, "lantern");
+    tutoMoves++;
     tutoRender();
+    if (tutoPlaced.has(k) && node.classList.contains("cell--bad")) {
+      node.classList.add("animate-shake");
+      setTimeout(() => node.classList.remove("animate-shake"), 620);
+    }
   });
   wrap.appendChild(board);
 
-  const hud = el("p", "small muted", "Tap empty squares to place lanterns.");
+  const hud = el("p", "small muted");
   hud.id = "tuto-hud";
   hud.style.marginTop = ".5rem"; hud.style.textAlign = "center";
   wrap.appendChild(hud);
-
-  /* render after appended to DOM */
-  requestAnimationFrame(() => tutoRender());
   return wrap;
 }
 
@@ -1057,13 +1241,7 @@ function miniBoard(grid, lanterns, size) {
   const R = grid.length, C = grid[0].length;
   const wrap = el("div", "mini");
   wrap.style.gridTemplateColumns = `repeat(${C},${size}px)`;
-  const placedSave = S.placed, dateSave = S.date, tierSave = S.tier;
-  PACK.__demo = { demo: { grid, solution: [] } };
-  S.date = "__demo"; S.tier = "demo";
-  S.placed = new Map(lanterns.map(k => [k, "lantern"]));
-  const ev = evaluate();
-  S.placed = placedSave; S.date = dateSave; S.tier = tierSave;
-  delete PACK.__demo;
+  const ev = evaluate(grid, new Map(lanterns.map(k => [k, "lantern"])));
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
     const node = el("div");
     node.style.width = size + "px";
@@ -1073,58 +1251,115 @@ function miniBoard(grid, lanterns, size) {
   return wrap;
 }
 
-const STEPS = [
-  {
-    t: "Light the garden",
-    b: `Place <b>lanterns</b> to light every square. Light travels in straight lines until a <b>hedge</b> blocks it. The <b>moonflower</b> must stay dark, and the <b>numbered stone</b> touches exactly that many lanterns.`,
-    v: () => buildTutoBoard(),
-    playable: true
-  },
-  {
-    t: "Rules at a glance",
-    b: "Each element has its own rule. Tap a flower during play to see a reminder.",
-    v: () => {
-      const box = el("div"); box.style.width = "100%"; box.style.maxWidth = "20rem";
-      const rules = [
-        [BUSH, "Hedge", "Blocks light. No lantern here."],
-        [STONE, "Numbered stone", "Touches exactly that many lanterns."],
-        [MOON_SPR, "Moonflower", "Must stay in the dark."],
-        [SUN_SPR, "Sunflower", "Needs light from both row and column."],
-        [TWIN_SPR, "Twinflowers", "Both lit by the same lantern."]
-      ];
-      for (const [spr, name, line] of rules) {
-        const row = el("div", "rulerow");
-        row.appendChild(el("div", "rulechip", spr));
-        row.appendChild(el("div", null,
-          `<div style="font-weight:700">${name}</div><div class="small muted">${line}</div>`));
-        box.appendChild(row);
-      }
-      return box;
-    }
-  }
-];
-
 function paintHowTo() {
   const s = STEPS[S.htStep];
   $("#ht-title").textContent = s.t;
   $("#ht-body").innerHTML = s.b;
-  const v = $("#ht-visual"); v.innerHTML = ""; v.appendChild(s.v());
+  const v = $("#ht-visual"); v.innerHTML = ""; v.appendChild(buildTutoBoard(s));
   const d = $("#ht-dots"); d.innerHTML = "";
   STEPS.forEach((_, i) => d.appendChild(el("span", "dot" + (i === S.htStep ? " dot--on" : ""))));
+  tutoRender();
+  paintNext();
+}
+function paintNext() {
   const btn = $("#ht-next");
-  if (s.playable && !tutoSolved) {
-    btn.disabled = true;
-    btn.textContent = "Solve to continue";
-  } else {
-    btn.disabled = false;
-    btn.textContent = S.htStep === STEPS.length - 1 ? "Play" : "Next";
-  }
+  btn.disabled = !tutoSolved;
+  btn.textContent = !tutoSolved ? "Solve to continue"
+    : S.htStep === STEPS.length - 1 ? "Play" : "Next";
+}
+function openHowTo() {
+  S.htStep = 0;
+  log("tutorial_start", { replay: S.seenHowTo });
+  paintHowTo();
+  go("howto");
 }
 $("#ht-next").onclick = () => {
   if (S.htStep < STEPS.length - 1) { S.htStep++; paintHowTo(); }
-  else { S.seenHowTo = true; go("play"); }
+  else { log("tutorial_done"); S.seenHowTo = true; go("play"); }
 };
-$("#skip").onclick = () => { S.seenHowTo = true; go("play"); };
+$("#skip").onclick = () => {
+  log("tutorial_skip", { step: S.htStep + 1 });
+  S.seenHowTo = true; go("play");
+};
+
+/* ── FLOWERS — introduced the first time each appears in a puzzle ──────── */
+const SUN_DEMO = [[null, null, null], [null, "s", null], [null, null, null]];
+const TWIN_DEMO = [["t1", null, null], [null, null, null], [null, null, "t1"]];
+const FLOWERS = {
+  moon: { name: "Moonflower", spr: MOON_SPR,
+    rule: "Must stay in the dark. Keep lantern light away from it — a hedge can shield it.",
+    wrong: [[[null, null, "*"]], ["0,0"]], right: [[[null, "#", "*"]], ["0,0"]] },
+  sun: { name: "Sunflower", spr: SUN_SPR,
+    rule: "Needs light from its row <b>and</b> its column.",
+    wrong: [SUN_DEMO, ["1,0"]], right: [SUN_DEMO, ["1,0", "0,1"]] },
+  twin: { name: "Twinflowers", spr: TWIN_SPR,
+    rule: "Both twins must be lit by the <b>same</b> lantern.",
+    wrong: [TWIN_DEMO, ["0,1", "2,0"]], right: [TWIN_DEMO, ["0,2"]] }
+};
+const FLOWER_ORDER = ["moon", "sun", "twin"];
+
+let introQueue = [];
+function showIntros() {
+  const kinds = new Set(level().grid.flat().map(kindOf));
+  introQueue = FLOWER_ORDER.filter(f => kinds.has(f) && !S.seenFlowers.has(f));
+  nextIntro();
+}
+function nextIntro() {
+  const f = introQueue.shift();
+  if (!f) { $("#intro").classList.remove("on"); return; }
+  S.seenFlowers.add(f);
+  log("flower_intro", { flower: f });
+  const F = FLOWERS[f];
+  $("#intro-spr").innerHTML = F.spr;
+  $("#intro-name").textContent = F.name;
+  $("#intro-rule").innerHTML = F.rule;
+  const demos = $("#intro-demos"); demos.innerHTML = "";
+  for (const [label, cls, [grid, lanterns]] of [["Wrong", "bad", F.wrong], ["Right", "ok", F.right]]) {
+    const d = el("div", "demo");
+    d.appendChild(miniBoard(grid, lanterns, 38));
+    d.appendChild(el("span", `demo__l demo__l--${cls}`, label));
+    demos.appendChild(d);
+  }
+  $("#intro-ok").textContent = introQueue.length ? "Next" : "Got it";
+  $("#intro").classList.add("on");
+}
+$("#intro-ok").onclick = nextIntro;
+
+/* ── rules sheet (the ? button) — pauses the clock while open ─────────── */
+const CORE_RULES = [
+  [FLY_SPR, "", "Lantern", "Lights its row and column until a hedge blocks it. Light every square."],
+  [FLY_SPR, "rulechip--bad", "No lantern may see another", "Two lanterns can't share a row or column unless a hedge is between them."],
+  [BUSH, "", "Hedge", "Blocks light. No lantern here."],
+  [STONE + '<span class="clue">2</span>', "cell--stone", "Numbered stone", "Touches exactly that many lanterns: above, below, left or right."]
+];
+let rulesPaused = false;
+function openRules() {
+  const flowers = FLOWER_ORDER.filter(f => S.seenFlowers.has(f))
+    .map(f => [FLOWERS[f].spr, "", FLOWERS[f].name, FLOWERS[f].rule]);
+  const box = $("#rules-list"); box.innerHTML = "";
+  for (const [spr, chipCls, name, line] of [...CORE_RULES, ...flowers]) {
+    const row = el("div", "rulerow");
+    row.appendChild(el("div", "rulechip " + chipCls, spr));
+    row.appendChild(el("div", null,
+      `<div style="font-weight:700">${name}</div><div class="small muted">${line}</div>`));
+    box.appendChild(row);
+  }
+  if (flowers.length) box.appendChild(el("p", "small muted",
+    "Tip: tap a flower on the board for a reminder."));
+  rulesPaused = S.running;
+  if (S.running) stopClock();
+  log("rules_open");
+  $("#rules").classList.add("on"); $("#scrim").classList.add("on");
+}
+function closeRules() {
+  if (!$("#rules").classList.contains("on")) return;
+  $("#rules").classList.remove("on"); $("#scrim").classList.remove("on");
+  if (rulesPaused && !S.won) startClock();
+  rulesPaused = false;
+}
+$("#rulesBtn").onclick = openRules;
+$("#rules-close").onclick = closeRules;
+
 
 /* ════════════════════════════════════════════════════════════════════════
    SHELL — router, sheet, archive, marks
@@ -1139,16 +1374,23 @@ function go(name) {
     : name === "done" ? "var(--root-tint)"
     : "var(--background)";
   closeSheet();
+  if (name !== "play" && S.running) stopClock();
+  S.screen = name;
   if (name === "play") {
+    if (!S.stats.started) {
+      S.stats.started = true;
+      log("puzzle_start", { size: SIZE[S.tier] });
+    }
     if (!S.won && !S.running && S.placed.size) startClock();
     render();
+    showIntros();
   }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-go]").forEach(b =>
   b.onclick = () => {
     const t = b.dataset.go;
-    if (t === "play" && !S.seenHowTo) { S.htStep = 0; paintHowTo(); go("howto"); }
+    if (t === "play" && !S.seenHowTo) openHowTo();
     else go(t);
   });
 
@@ -1156,8 +1398,8 @@ document.querySelectorAll("[data-go]").forEach(b =>
 const openSheet = () => { $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); };
 const closeSheet = () => { $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); };
 $("#menuBtn").onclick = openSheet;
-$("#scrim").onclick = closeSheet;
-$("#r-howto").onclick = () => { S.htStep = 0; paintHowTo(); go("howto"); };
+$("#scrim").onclick = () => { closeSheet(); closeRules(); };
+$("#r-howto").onclick = openHowTo;
 $("#r-archive").onclick = () => { buildArchive(); go("archive"); };
 
 $("#sw-dark").onclick = e => {
@@ -1180,7 +1422,9 @@ $("#seg-tier").onclick = e => {
 };
 
 function resetRound() {
-  S.placed.clear(); S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
+  S.placed.clear(); S.history = []; S.stats = newStats(); prevIssues = {};
+  S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
+  clearTimeout(doneT); disarmClear();
   stopClock(); $("#timer").textContent = "00:00";
 }
 
@@ -1253,6 +1497,23 @@ $("#start-date").textContent = (() => { const d = new Date(TODAY + "T00:00:00Z")
   return `${DAYS[d.getUTCDay()]}, ${FULLM[d.getUTCMonth()]} ${ord(d.getUTCDate())}, ${d.getUTCFullYear()}`; })();
 render();
 go("start");
+
+/* ── playtest session events ───────────────────────────────────────────── */
+log("session_start", {
+  input: matchMedia("(pointer: coarse)").matches ? "touch" : "mouse",
+  w: innerWidth, h: innerHeight
+});
+let leftLogged = false;
+addEventListener("pagehide", () => {
+  if (leftLogged || (S.won && S.tier === ORDER[ORDER.length - 1])) return;
+  leftLogged = true;
+  const data = { screen: S.screen, step: S.htStep + 1, started: S.stats.started,
+    secs: S.seconds, penalty: S.penalty, hints: S.hints, moves: S.stats.moves,
+    placed: S.placed.size, issues: S.stats.issues };
+  console.info("[lantern]", "abandon", data);
+  if (SHEET_URL) navigator.sendBeacon(SHEET_URL, new Blob(
+    [JSON.stringify(logRow("abandon", data))], { type: "text/plain;charset=utf-8" }));
+});
 </script>
 </body>
 </html>
