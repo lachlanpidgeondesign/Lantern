@@ -389,6 +389,14 @@ svg{display:block}
 .moonbadge{position:absolute;top:5%;right:5%;width:28%;height:28%;fill:#5b7fb8;opacity:.9}
 :root.dark .moonbadge{fill:#a9c2ec}
 :root.fc .cell--moon:not(.cell--lit){background:color-mix(in oklch,var(--foreground) 6%,var(--background))}
+
+/* [FC3] placement preview: ghost lantern, newly lit squares get a dot texture */
+:root.fc .board{-webkit-touch-callout:none}
+:root.fc .board.pv-on .cell.pv-new:not(.cell--bad){
+  background-color:color-mix(in oklch,var(--lit) 60%,var(--background));
+  background-image:radial-gradient(circle,color-mix(in oklch,var(--glow-deep) 45%,transparent) 1px,transparent 1.6px);
+  background-size:6px 6px}
+:root.fc .pv-at .fly-spr{opacity:.5;animation:none}
 </style>
 </head>
 <body>
@@ -984,6 +992,7 @@ function render() {
   const oldHintOv = board.querySelector(".hint-overlay");
   if (oldHintOv) oldHintOv.remove();
 
+  pvKey = null; board.classList.remove("pv-on");       // [FC3]
   paintBoard(ev);
 
   $("#progress").textContent =
@@ -1126,6 +1135,7 @@ function drawTwinHint(tr, tc, pairId) {
    INTERACTION — tap toggles lantern on/off
    ════════════════════════════════════════════════════════════════════════ */
 $("#board").addEventListener("click", e => {
+  if (swallowClick) { swallowClick = false; return; }   // [FC3] release after press-and-hold
   const node = e.target.closest("[data-k]");
   if (!node || S.won) return;
   const k = node.dataset.k;
@@ -1169,6 +1179,81 @@ function flash(k, cls) {
   if (!node) return;
   node.classList.add(cls);
   setTimeout(() => node.classList.remove(cls), 620);
+}
+
+/* ── [FC3] placement preview ────────────────────────────────────────────────────
+   Mouse hover, or press-and-hold on touch, paints the board as if a lantern
+   stood on that empty square (ghost lantern, newly lit squares dotted,
+   flowers in their would-be state) without placing it. Moving away or
+   releasing cancels. A quick tap still places as before. */
+let pvKey = null, hold = null, swallowClick = false;
+const HOLD_MS = 380;
+
+function canPreview(k) {
+  if (!FLOWER_CLARITY || S.won || !k || S.placed.has(k)) return false;
+  const [r, c] = k.split(",").map(Number);
+  return kindOf(level().grid[r][c]) === "path";
+}
+function showPreview(k) {
+  if (pvKey === k) return;
+  const hyp = new Map(S.placed); hyp.set(k, "lantern");
+  const ev = evaluate(level().grid, hyp);
+  pvKey = k;
+  const board = $("#board");
+  board.classList.add("pv-on");
+  paintBoard(ev);
+  for (const node of board.children) {
+    const j = node.dataset.k;
+    if (j && ev.cells[j].lit && !lastEval.cells[j].lit) node.classList.add("pv-new");
+  }
+  board.querySelector(`[data-k="${k}"]`).classList.add("pv-at");
+}
+function cancelPreview() {
+  if (pvKey === null) return;
+  pvKey = null;
+  $("#board").classList.remove("pv-on");
+  paintQuiet = true; paintBoard(lastEval); paintQuiet = false;
+}
+
+$("#board").addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return;
+  const node = e.target.closest("[data-k]"), k = node && node.dataset.k;
+  if (canPreview(k)) showPreview(k); else cancelPreview();
+});
+$("#board").addEventListener("pointerleave", e => {
+  if (e.pointerType === "mouse") cancelPreview();
+});
+
+$("#board").addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse") return;
+  const node = e.target.closest("[data-k]"), k = node && node.dataset.k;
+  if (!canPreview(k)) return;
+  const h = hold = { k, x: e.clientX, y: e.clientY, on: false };
+  h.t = setTimeout(() => { h.on = true; showPreview(k); }, HOLD_MS);
+});
+/* on window: the touched element is repainted mid-hold, so don't rely on it */
+addEventListener("pointermove", e => {
+  if (!hold) return;
+  if (!hold.on) {
+    if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold();
+    return;
+  }
+  const n = document.elementFromPoint(e.clientX, e.clientY);
+  const node = n && n.closest("#board [data-k]");
+  if (!node || node.dataset.k !== hold.k) endHold();
+});
+addEventListener("pointerup", () => endHold());
+addEventListener("pointercancel", () => endHold());
+$("#board").addEventListener("contextmenu", e => { if (hold) e.preventDefault(); });
+function endHold() {
+  if (!hold) return;
+  clearTimeout(hold.t);
+  if (hold.on) {
+    cancelPreview();
+    swallowClick = true;                         // releasing must not place
+    setTimeout(() => { swallowClick = false; }, 500);
+  }
+  hold = null;
 }
 
 /* ── undo ────────────────────────────────────────────────────────────────────── */
