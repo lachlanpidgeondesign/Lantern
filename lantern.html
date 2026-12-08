@@ -354,9 +354,10 @@ svg{display:block}
   filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(245,197,24,.6))}
 :root.fc .cell--twin.fs-ok .spr{filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(240,150,200,.75))}
 :root.fc .cell--moon.fs-ok .spr{filter:drop-shadow(0 0 3px rgba(148,184,224,.8))}
-:root.fc .cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.9;
-  filter:sepia(.5) hue-rotate(-35deg) saturate(1.8) brightness(.85)}
-:root.fc .cell.fs-bad{outline:2px dashed var(--destructive);outline-offset:-4px}
+:root.fc .cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
+  filter:grayscale(.85) brightness(.85)}
+:root.fc .cell.fs-bad{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
+:root.fc .cell--moon.cell--bad{background:var(--lit)}
 :root.fc .cell.fs-change .spr{animation:fsIn .2s ease-out}
 @keyframes fsIn{from{transform:scale(.7);opacity:.4}}
 
@@ -369,7 +370,7 @@ svg{display:block}
 .fc-links [data-s="lit"] .ln{opacity:.6}
 .fc-links [data-s="lit"] .cn,.fc-links [data-s="bad"] .cn{opacity:.6}
 .fc-links [data-s="ok"] .ln{stroke-dasharray:none;opacity:.45}
-.fc-links [data-s="bad"] .ln{stroke:var(--destructive);opacity:.6}
+.fc-links [data-s="bad"] .ln{stroke:var(--muted-foreground);opacity:.5}
 
 /* [FC2] sunflower: hairline cross, dashed until that direction is lit */
 :root.fc .cell--sun .axis.h{height:1px;
@@ -417,10 +418,10 @@ svg{display:block}
 :root.fc .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
 @keyframes spotIn{from{box-shadow:inset 0 0 0 10px transparent}}
 
-/* [FC6] flower that's blocking the solve: wilted + red dashes, pulses once */
-:root.fc .cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.9;
-  filter:sepia(.5) hue-rotate(-35deg) saturate(1.8) brightness(.85)}
-:root.fc .cell.fc-fail{outline:2px dashed var(--destructive);outline-offset:-4px}
+/* [FC6] flower that's blocking the solve: wilted + neutral dashes, pulses once */
+:root.fc .cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
+  filter:grayscale(.85) brightness(.85)}
+:root.fc .cell.fc-fail{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
 :root.fc .cell.fc-pulse{z-index:5;animation:fcPulse .26s ease-out 2}
 @keyframes fcPulse{50%{transform:scale(1.12)}}
 </style>
@@ -856,12 +857,19 @@ const ISSUE_TEXT = [
 function issueMessage(ev) {
   if (ev.win) return "Solved! Every square is lit.";
   if (!ev.placed) return "Tap a square to place a lantern.";
-  for (const [k, f] of ISSUE_TEXT) if (ev.issues[k]) return f(ev.issues[k]);
+  /* [FC] red rule breaks (clash, over-full stone) are named before flowers */
+  const order = FLOWER_CLARITY
+    ? ["see", "over", "moon", "dark", "under", "sun", "twin"].map(k => ISSUE_TEXT.find(x => x[0] === k))
+    : ISSUE_TEXT;
+  for (const [k, f] of order) if (ev.issues[k]) return f(ev.issues[k]);
   return "";
 }
 function paintHud(node, ev) {
   node.textContent = issueMessage(ev);
-  node.classList.toggle("hud--bad", ev.faults > 0);
+  /* [FC] red is kept for lantern clashes and over-full stones; flower
+     problems are shown on the flower itself, in neutral tones */
+  node.classList.toggle("hud--bad", FLOWER_CLARITY
+    ? ev.issues.see + ev.issues.over > 0 : ev.faults > 0);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -1098,10 +1106,7 @@ function render() {
   $("#progress").textContent =
     `Puzzle ${ORDER.indexOf(S.tier) + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
   paintHud($("#hud"), ev);
-  if (lastFail) {                                      // [FC6]
-    $("#hud").textContent = lastFail.text;
-    $("#hud").classList.add("hud--bad");
-  }
+  if (lastFail) $("#hud").textContent = lastFail.text;   // [FC6] neutral, not red
   fcFailPulse(fail);
 
   /* playtest: count each time a rule break newly appears */
