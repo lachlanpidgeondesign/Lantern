@@ -335,6 +335,13 @@ svg{display:block}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* ══ FLOWER_CLARITY [FC] — everything below only applies under :root.fc ══ */
+.boardwrap{position:relative;width:100%}
+.fc-links{position:absolute;left:1px;top:1px;width:calc(100% - 2px);height:calc(100% - 2px);
+  z-index:4;pointer-events:none;overflow:visible}
+.fc-tip{display:none}
+:root:not(.fc) .fc-links{display:none}
 </style>
 </head>
 <body>
@@ -389,7 +396,11 @@ svg{display:block}
     <div class="content" style="gap:1rem;padding-top:1rem">
       <p class="eyebrow" id="progress"></p>
       <p class="small muted" id="hud"></p>
-      <div class="board" id="board"></div>
+      <div class="boardwrap" id="boardwrap">
+        <div class="board" id="board"></div>
+        <svg class="fc-links" id="fc-links" aria-hidden="true"></svg>
+        <div class="fc-tip" id="fc-tip" role="status" aria-live="polite"></div>
+      </div>
       <div class="btnrow" id="actions">
         <button class="btn btn--board btn--boardPrimary" id="undoBtn" disabled>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -535,6 +546,21 @@ svg{display:block}
    Optional: add ?src=remote / ?src=unmoderated to the link to tag sessions. */
 const SHEET_URL = "";
 
+/* ══ FEATURE FLAG — FLOWER_CLARITY ══════════════════════════════════════════
+   Flower state art, twin links, placement preview, first-sight tooltips,
+   flower key and flower-specific failure feedback. Presentation only: rules,
+   generator and solver are untouched. Every change is tagged [FC].
+   Off by default. ?fc=1 turns it on, ?fc=0 off; the choice is remembered.
+   Every logged event carries data.fc (0/1) so the arms can be compared. */
+const FLOWER_CLARITY = (() => {
+  const q = new URLSearchParams(location.search).get("fc");
+  try {
+    if (q === "1" || q === "0") localStorage.setItem("lantern.fc", q);
+    return localStorage.getItem("lantern.fc") === "1";
+  } catch { return q === "1"; }
+})();
+document.documentElement.classList.toggle("fc", FLOWER_CLARITY);
+
 const SID = (() => {
   const fresh = () => [...crypto.getRandomValues(new Uint8Array(4))]
     .map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -549,7 +575,8 @@ const SRC = (new URLSearchParams(location.search).get("src") || "")
 
 function logRow(event, data) {
   return { sid: SID, src: SRC, t: new Date().toISOString(), event,
-    tier: S.tier, elapsed: S.seconds + S.penalty, data };
+    tier: S.tier, elapsed: S.seconds + S.penalty,
+    data: { ...data, fc: FLOWER_CLARITY ? 1 : 0 } };
 }
 function log(event, data = {}) {
   const row = logRow(event, data);
