@@ -68,8 +68,8 @@
   --hedge:oklch(0.3398 0.1102 142.7);
   --hedge-ink:oklch(1 0 0);
   --lit:color-mix(in srgb,var(--glow) 18%,var(--background));
-  /* one neutral "problem" ink for every error: dashed outlines, sightlines */
-  --problem:color-mix(in oklch,var(--foreground) 45%,transparent);
+  /* one "problem" ink for every error: dashed outlines, sightlines, key */
+  --problem:var(--destructive);
   --nav-band:color-mix(in oklch,var(--_surface) 50%,transparent);
   --root-tint:color-mix(in srgb,var(--_surface) 30%,var(--background));
 }
@@ -99,7 +99,7 @@ svg{display:block}
   display:flex;flex-direction:column;align-items:center;gap:.75rem}
 /* desktop: larger board, capped so the whole play area fits the window height */
 @media (min-width:720px){
-  .content--play{max-width:clamp(25rem,100dvh - 16rem,38rem)}
+  .content--play{max-width:clamp(25rem,100dvh - 13rem,38rem)}
   .content--play .fkey__i{font-size:.875rem}
 }
 
@@ -165,7 +165,7 @@ svg{display:block}
   position:relative;transition:background-color .15s;image-rendering:pixelated}
 .cell--lit{background:var(--lit)}
 /* problems share one look: dashed inset outline in --problem ink */
-.cell--bad,.cell.fc-need,.cell--stone.clue-over{outline:1px dashed var(--problem);outline-offset:-4px}
+.cell--bad,.cell.fc-need,.cell--stone.clue-over{outline:2px dashed var(--problem);outline-offset:-4px}
 .spr{width:100%;height:100%;display:block;image-rendering:pixelated}
 
 /* pixel art cell types */
@@ -177,8 +177,7 @@ svg{display:block}
   font-family:var(--font-heading);font-weight:700;
   font-size:clamp(.85rem,4.2vw,1.2rem);color:#3a4a50;line-height:1;pointer-events:none}
 .cell--stone.clue-ok .clue{color:#2a7a3e}
-.cell--stone.clue-over .spr{filter:brightness(.75)}
-.cell--stone.clue-over .clue{color:#fff}
+.cell--stone.clue-over .clue{color:var(--destructive)}
 
 /* pixel flowers */
 .cell--moon .spr{width:96%;height:96%}
@@ -262,18 +261,9 @@ svg{display:block}
 .rulechip .spr{width:100%;height:100%}
 .rulechip--bad{background:color-mix(in oklch,var(--foreground) 12%,var(--background))}
 .rulechip--lg{flex:none;width:64px;height:64px}
-/* error message — reserved slot between board and buttons, so nothing jumps.
-   Reads as an error (red alert icon + red rim) without a red wash. */
-.hud{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem;max-width:100%;
-  margin-block:-.25rem;padding:.375rem .875rem .375rem .625rem;border-radius:999px;
-  background:var(--background);color:var(--foreground);
-  border:1px solid color-mix(in oklch,var(--destructive) 35%,var(--border));
-  box-shadow:0 2px 6px oklch(0 0 0/.06);
-  font-size:.8125rem;font-weight:700;line-height:1.25;text-align:left;
-  visibility:hidden;opacity:0;transform:translateY(-4px);
-  transition:opacity .18s,transform .18s,visibility .18s}
-.hud.on{visibility:visible;opacity:1;transform:none}
-.hud__i{flex:none;width:18px;height:18px;color:var(--destructive)}
+/* error text is for screen readers only; errors are shown on the grid */
+.hud{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:400px){.btn--board svg{display:none}}
 
 /* ── flower intro ─────────────────────────────────────────────────────── */
@@ -354,7 +344,7 @@ svg{display:block}
 .cell--moon.fs-ok .spr{filter:drop-shadow(0 0 3px rgba(148,184,224,.8))}
 .cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
-.cell.fs-bad{outline:1px dashed var(--problem);outline-offset:-4px}
+.cell.fs-bad{outline:2px dashed var(--problem);outline-offset:-4px}
 .cell.fs-change .spr{animation:fsIn .2s ease-out}
 @keyframes fsIn{from{transform:scale(.7);opacity:.4}}
 
@@ -367,7 +357,7 @@ svg{display:block}
 .fc-links [data-s="lit"] .ln{opacity:.6}
 .fc-links [data-s="lit"] .cn,.fc-links [data-s="bad"] .cn{opacity:.6}
 .fc-links [data-s="ok"] .ln{stroke-dasharray:none;opacity:.45}
-.fc-links [data-s="bad"] .ln{stroke:var(--muted-foreground);opacity:.5}
+.fc-links [data-s="bad"] .ln{stroke:var(--problem);opacity:.8}
 /* clashing lanterns: dashed sightline between them */
 .fc-links .sight line{stroke:var(--problem);stroke-width:1.5px;vector-effect:non-scaling-stroke;
   stroke-dasharray:3 4;stroke-linecap:round}
@@ -414,13 +404,19 @@ svg{display:block}
 .fkey__i:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring)}
 .fkey__spr{flex:none;width:28px;height:28px;display:grid;place-items:center;image-rendering:pixelated}
 .fkey__spr .axis{display:none}
+.fkey__spr .spr{transform-origin:50% 85%;transition:transform .2s,filter .2s,opacity .2s}
+/* a flower rule is broken on the board: its key entry wilts and turns red too */
+.fkey__i--bad{color:var(--problem);outline:2px dashed var(--problem);outline-offset:-2px}
+.fkey__i--bad .fkey__spr .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
+  filter:grayscale(.85) brightness(.85)}
+.fkey__i--bad.fc-pulse{animation:fcPulse .26s ease-out 2}
 .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
 @keyframes spotIn{from{box-shadow:inset 0 0 0 10px transparent}}
 
 /* [FC6] flower that's blocking the solve: wilted + neutral dashes, pulses once */
 .cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
-.cell.fc-fail{outline:1px dashed var(--problem);outline-offset:-4px}
+.cell.fc-fail{outline:2px dashed var(--problem);outline-offset:-4px}
 .cell.fc-pulse{z-index:5;animation:fcPulse .26s ease-out 2}
 @keyframes fcPulse{50%{transform:scale(1.12)}}
 </style>
@@ -828,8 +824,9 @@ function evaluate(g = level().grid, placed = S.placed) {
   return { cells, R, C, win, dark, faults, issues, placed: lant.length };
 }
 
-/* One quiet status pill. Rule breaks show straight away; once every square
-   is lit, it names why the puzzle isn't solved yet. Empty when all is well. */
+/* Errors are shown on the grid (and the flower key). This text is for
+   screen readers only: rule breaks straight away, and once every square is
+   lit, why the puzzle isn't solved yet. */
 const ISSUE_TEXT = {
   see: "Two lanterns can see each other.",
   over: "A stone touches too many lanterns.",
@@ -846,11 +843,7 @@ function hudIssue(ev, fail) {
 }
 function paintHud(node, ev, fail) {
   const is = hudIssue(ev, fail);
-  node.classList.toggle("on", !!is);
-  if (!is || node.dataset.sig === is.k + is.text) return;   // keeps old text while fading out
-  node.dataset.sig = is.k + is.text;
-  node.innerHTML = '<svg class="hud__i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg><span></span>';
-  node.lastChild.textContent = is.text;
+  node.textContent = is ? is.text : "";
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -1070,6 +1063,19 @@ function fcKey() {
     box.appendChild(b);
   }
 }
+/* A flower rule broken on the board (wilted flower) shows on its key entry too. */
+function fcKeyState(ev, fail) {
+  const bad = new Set(fail ? [fail.kind] : []);
+  for (const k in ev.cells) {
+    const o = ev.cells[k];
+    if ((o.kind === "moon" || o.kind === "twin") && fcFlowerState(o) === "bad") bad.add(o.kind);
+  }
+  for (const b of $("#fkey").children) {
+    const on = bad.has(b.dataset.f), was = b.classList.contains("fkey__i--bad");
+    b.classList.toggle("fkey__i--bad", on);
+    if (on && !was) { b.classList.add("fc-pulse"); setTimeout(() => b.classList.remove("fc-pulse"), 620); }
+  }
+}
 $("#fkey").addEventListener("click", e => {
   const b = e.target.closest("[data-f]");
   if (!b) return;
@@ -1106,6 +1112,7 @@ function render() {
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
   fcKey();                                             // [FC5]
   paintBoard(ev, lastFail);
+  fcKeyState(ev, lastFail);                            // [FC5]
 
   paintHud($("#hud"), ev, lastFail);
   fcFailPulse(fail);
