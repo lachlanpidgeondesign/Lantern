@@ -99,7 +99,7 @@ svg{display:block}
   display:flex;flex-direction:column;align-items:center;gap:.75rem}
 /* desktop: larger board, capped so the whole play area fits the window height */
 @media (min-width:720px){
-  .content--play{max-width:clamp(25rem,100dvh - 13rem,38rem)}
+  .content--play{max-width:clamp(25rem,100dvh - 16rem,38rem)}
   .content--play .fkey__i{font-size:.875rem}
 }
 
@@ -262,16 +262,18 @@ svg{display:block}
 .rulechip .spr{width:100%;height:100%}
 .rulechip--bad{background:color-mix(in oklch,var(--foreground) 12%,var(--background))}
 .rulechip--lg{flex:none;width:64px;height:64px}
-/* status pill — same quiet surface as the flower key; icon names the cause */
-.hud{display:inline-flex;align-items:center;gap:.375rem;min-height:2rem;max-width:100%;
-  padding:.25rem .75rem .25rem .375rem;border-radius:999px;background:var(--muted);
-  color:var(--muted-foreground);font-size:.8125rem;font-weight:700;line-height:1.25;text-align:left;
-  visibility:hidden;opacity:0;transform:translateY(-3px);
+/* error message — reserved slot between board and buttons, so nothing jumps.
+   Reads as an error (red alert icon + red rim) without a red wash. */
+.hud{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem;max-width:100%;
+  margin-block:-.25rem;padding:.375rem .875rem .375rem .625rem;border-radius:999px;
+  background:var(--background);color:var(--foreground);
+  border:1px solid color-mix(in oklch,var(--destructive) 35%,var(--border));
+  box-shadow:0 2px 6px oklch(0 0 0/.06);
+  font-size:.8125rem;font-weight:700;line-height:1.25;text-align:left;
+  visibility:hidden;opacity:0;transform:translateY(-4px);
   transition:opacity .18s,transform .18s,visibility .18s}
 .hud.on{visibility:visible;opacity:1;transform:none}
-.hud__i{flex:none;width:22px;height:22px;display:grid;place-items:center;image-rendering:pixelated}
-.hud__i .spr{width:100%;height:100%}
-.hud__i .axis{display:none}
+.hud__i{flex:none;width:18px;height:18px;color:var(--destructive)}
 @media (max-width:400px){.btn--board svg{display:none}}
 
 /* ── flower intro ─────────────────────────────────────────────────────── */
@@ -470,13 +472,13 @@ svg{display:block}
       </nav>
     </div>
     <div class="content content--play" style="gap:1rem;padding-top:1rem">
-      <p class="hud" id="hud" role="status" aria-live="polite"></p>
       <div class="fkey" id="fkey" hidden></div>
       <div class="boardwrap" id="boardwrap">
         <div class="board" id="board"></div>
         <svg class="fc-links" id="fc-links" aria-hidden="true"></svg>
         <div class="fc-tip" id="fc-tip" role="status" aria-live="polite"></div>
       </div>
+      <p class="hud" id="hud" role="status" aria-live="polite"></p>
       <div class="btnrow" id="actions">
         <button class="btn btn--board btn--boardPrimary" id="undoBtn" disabled>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -847,8 +849,7 @@ function paintHud(node, ev, fail) {
   node.classList.toggle("on", !!is);
   if (!is || node.dataset.sig === is.k + is.text) return;   // keeps old text while fading out
   node.dataset.sig = is.k + is.text;
-  const icon = { see: FLY_SPR, over: STONE, under: STONE, moon: MOON_SPR, sun: SUN_SPR, twin: TWIN_SPR }[is.k];
-  node.innerHTML = `<span class="hud__i" aria-hidden="true">${icon}</span><span></span>`;
+  node.innerHTML = '<svg class="hud__i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg><span></span>';
   node.lastChild.textContent = is.text;
 }
 
