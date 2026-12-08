@@ -360,30 +360,24 @@ svg{display:block}
 :root.fc .cell.fs-change .spr{animation:fsIn .2s ease-out}
 @keyframes fsIn{from{transform:scale(.7);opacity:.4}}
 
-/* [FC2] twin link: faint dashes at rest; glows and marks the shared-lantern
-   corners once a twin is lit; turns solid when satisfied; long red dashes
-   when the twins are split across two lanterns. */
-.fc-links polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.fc-links .ln{stroke:#d877b0;stroke-width:.05;stroke-dasharray:.12 .1;opacity:.45;
-  transition:opacity .2s,stroke-width .2s}
-.fc-links .gl{stroke:#f19bce;stroke-width:.22;opacity:0;transition:opacity .2s}
-.fc-links .cn{fill:none;stroke:#d877b0;stroke-width:.05;stroke-dasharray:.12 .1;
-  opacity:0;transition:opacity .2s}
-.fc-links [data-s="lit"] .ln{opacity:1;stroke-width:.08}
-.fc-links [data-s="lit"] .gl{opacity:.35}
-.fc-links [data-s="lit"] .cn,.fc-links [data-s="bad"] .cn{opacity:1}
-.fc-links [data-s="ok"] .ln{stroke-dasharray:none;opacity:.9;stroke-width:.07}
-.fc-links [data-s="ok"] .gl{opacity:.3}
-.fc-links [data-s="bad"] .ln{stroke:var(--destructive);stroke-dasharray:.3 .12;opacity:.9}
-:root.fc .cell.twin-call{outline:2px dashed #d877b0;outline-offset:-4px}
+/* [FC2] twin link: hairline dashes, barely there at rest; a touch stronger
+   (plus dots on the shared-lantern squares) once a twin is lit; solid when
+   satisfied; red when the twins are split across two lanterns. */
+.fc-links .ln{fill:none;stroke:#d877b0;stroke-width:1px;vector-effect:non-scaling-stroke;
+  stroke-dasharray:2 4;stroke-linecap:round;stroke-linejoin:round;opacity:.3;transition:opacity .2s}
+.fc-links .cn{fill:#d877b0;opacity:0;transition:opacity .2s}
+.fc-links [data-s="lit"] .ln{opacity:.6}
+.fc-links [data-s="lit"] .cn,.fc-links [data-s="bad"] .cn{opacity:.6}
+.fc-links [data-s="ok"] .ln{stroke-dasharray:none;opacity:.45}
+.fc-links [data-s="bad"] .ln{stroke:var(--destructive);opacity:.6}
 
-/* [FC2] sunflower: its cross is dashed until that direction is lit, then solid */
-:root.fc .cell--sun .axis.h{height:10%;
-  background:repeating-linear-gradient(90deg,rgba(190,150,20,.55) 0 3px,transparent 3px 6px)}
-:root.fc .cell--sun .axis.v{width:10%;
-  background:repeating-linear-gradient(180deg,rgba(190,150,20,.55) 0 3px,transparent 3px 6px)}
+/* [FC2] sunflower: hairline cross, dashed until that direction is lit */
+:root.fc .cell--sun .axis.h{height:1px;
+  background:repeating-linear-gradient(90deg,rgba(190,150,20,.45) 0 2px,transparent 2px 5px)}
+:root.fc .cell--sun .axis.v{width:1px;
+  background:repeating-linear-gradient(180deg,rgba(190,150,20,.45) 0 2px,transparent 2px 5px)}
 :root.fc .cell--sun.sun-row-lit .axis.h,
-:root.fc .cell--sun.sun-col-lit .axis.v{background:rgba(245,197,24,.8)}
+:root.fc .cell--sun.sun-col-lit .axis.v{background:rgba(220,170,20,.6)}
 
 /* [FC2] moonflower: crescent badge, and its square sits in a little shade */
 .moonbadge{position:absolute;top:5%;right:5%;width:28%;height:28%;fill:#5b7fb8;opacity:.9}
@@ -408,14 +402,17 @@ svg{display:block}
   pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
 :root.fc .fc-tip.on{visibility:visible;opacity:1}
 
-/* [FC5] flower key */
-.fkey{display:flex;flex-wrap:wrap;justify-content:center;gap:.375rem;width:100%}
-.fkey__i{display:inline-flex;align-items:center;gap:.25rem;font-size:.8125rem;font-weight:700;
-  color:var(--muted-foreground);padding:.125rem .625rem .125rem .125rem;border-radius:999px;
-  border:1px solid var(--border);background:var(--background);transition:transform .1s}
-.fkey__i:active{transform:scale(.97)}
+/* [FC5] flower key — one quiet strip above the board, icon + two-line rule
+   per flower (laid out like Netflix Starstruck's rule bar, minus the close) */
+.fkey{display:flex;width:100%;padding:.375rem;gap:.25rem;border-radius:var(--radius);
+  background:color-mix(in oklch,var(--_surface) 12%,var(--background))}
+.fkey__i{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:.375rem;text-align:left;
+  font-size:.75rem;font-weight:700;line-height:1.2;color:var(--muted-foreground);
+  padding:.25rem .375rem;border-radius:calc(var(--radius) - 4px);transition:background-color .15s}
+.fkey__i:hover{background:color-mix(in oklch,var(--_surface) 18%,var(--background))}
+.fkey__i:active{background:color-mix(in oklch,var(--_surface) 28%,var(--background))}
 .fkey__i:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring)}
-.fkey__spr{width:24px;height:24px;display:grid;place-items:center;image-rendering:pixelated}
+.fkey__spr{flex:none;width:28px;height:28px;display:grid;place-items:center;image-rendering:pixelated}
 .fkey__spr .axis{display:none}
 :root.fc .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
 @keyframes spotIn{from{box-shadow:inset 0 0 0 10px transparent}}
@@ -480,12 +477,12 @@ svg{display:block}
     <div class="content" style="gap:1rem;padding-top:1rem">
       <p class="eyebrow" id="progress"></p>
       <p class="small muted" id="hud"></p>
+      <div class="fkey" id="fkey" hidden></div>
       <div class="boardwrap" id="boardwrap">
         <div class="board" id="board"></div>
         <svg class="fc-links" id="fc-links" aria-hidden="true"></svg>
         <div class="fc-tip" id="fc-tip" role="status" aria-live="polite"></div>
       </div>
-      <div class="fkey" id="fkey" hidden></div>
       <div class="btnrow" id="actions">
         <button class="btn btn--board btn--boardPrimary" id="undoBtn" disabled>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -976,17 +973,21 @@ function fcLinks(ev, fail) {
   if (linkLevel !== id) {
     linkLevel = id;
     fcPairs = twinPairs(g);
-    const pt = ([r, c]) => `${c + .5},${r + .5}`;
+    /* cell centres; line ends stop short of the twins so they don't cross the art */
+    const P = ([r, c]) => [c + .5, r + .5];
+    const toward = (a, b, d) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return [a[0] + (b[0] - a[0]) * d / len, a[1] + (b[1] - a[1]) * d / len]; };
+    const line = pts => { pts = pts.map(P);
+      pts[0] = toward(pts[0], pts[1], .32);
+      pts[pts.length - 1] = toward(pts[pts.length - 1], pts[pts.length - 2], .32);
+      return pts.map(p => p.join(",")).join(" "); };
     svg.setAttribute("viewBox", `0 0 ${g[0].length} ${g.length}`);
     svg.setAttribute("preserveAspectRatio", "none");
     svg.innerHTML = fcPairs.map(p => {
       const routes = p.corners.length ? p.corners.map(cn => [p.A, cn, p.B]) : [[p.A, p.B]];
-      const lines = routes.map(rt => rt.map(pt).join(" "));
       return `<g data-keys="${p.a} ${p.b}" data-s="idle">` +
-        lines.map(l => `<polyline class="gl" points="${l}"/>`).join("") +
-        lines.map(l => `<polyline class="ln" points="${l}"/>`).join("") +
-        p.corners.map(([r, c]) =>
-          `<rect class="cn" x="${c + .1}" y="${r + .1}" width=".8" height=".8" rx=".1"/>`).join("") +
+        routes.map(rt => `<polyline class="ln" points="${line(rt)}"/>`).join("") +
+        p.corners.map(([r, c]) => `<circle class="cn" cx="${c + .5}" cy="${r + .5}" r=".05"/>`).join("") +
         "</g>";
     }).join("");
   }
@@ -1001,11 +1002,6 @@ function fcLinks(ev, fail) {
 function fcDecorate(ev, fail) {
   fcLinks(ev, fail);
   const at = k => document.querySelector(`#board [data-k="${k}"]`);
-  /* [FC2] one twin lit, the other not yet: call out the partner. */
-  for (const p of fcPairs) {
-    const A = ev.cells[p.a], B = ev.cells[p.b];
-    if (!A.ok && A.lit !== B.lit) at(A.lit ? p.b : p.a).classList.add("twin-call");
-  }
   if (fail) for (const k of fail.keys) at(k).classList.add("fc-fail");   // [FC6]
   fcSpot();
 }
@@ -1096,7 +1092,6 @@ function render() {
   if (oldHintOv) oldHintOv.remove();
 
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
-  clearTimeout(pvLogT);                                // [FC8]
   if (FLOWER_CLARITY) fcKey();                         // [FC5]
   paintBoard(ev, lastFail);
 
@@ -1370,11 +1365,12 @@ function flash(k, cls) {
 }
 
 /* ── [FC3] placement preview ────────────────────────────────────────────────────
-   Mouse hover, or press-and-hold on touch, paints the board as if a lantern
-   stood on that empty square (ghost lantern, newly lit squares dotted,
-   flowers in their would-be state) without placing it. Moving away or
-   releasing cancels. A quick tap still places as before. */
-let pvKey = null, hold = null, swallowClick = false, pvLogT = null;
+   Press-and-hold on touch paints the board as if a lantern stood on that
+   empty square (ghost lantern, newly lit squares dotted, flowers in their
+   would-be state) without placing it. Moving away or releasing cancels.
+   A quick tap still places as before. (Desktop hover preview was dropped:
+   too heavy for a cursor sweeping across the board.) */
+let pvKey = null, hold = null, swallowClick = false;
 const HOLD_MS = 380;
 
 function canPreview(k) {
@@ -1396,31 +1392,19 @@ function showPreview(k, input) {
   }
   board.querySelector(`[data-k="${k}"]`).classList.add("pv-at");
 
-  /* [FC8] which flower types this preview would change; mouse logs only
-     after a short dwell so sweeping across the board isn't counted */
+  /* [FC8] which flower types this preview would change */
   const flowers = [...new Set(Object.keys(ev.cells)
     .filter(j => FC_TIP[ev.cells[j].kind] &&
       fcFlowerState(ev.cells[j]) !== fcFlowerState(lastEval.cells[j]))
     .map(j => ev.cells[j].kind))];
-  clearTimeout(pvLogT);
-  pvLogT = setTimeout(() => log("preview", { input, flowers }), input === "mouse" ? 600 : 0);
+  log("preview", { input, flowers });
 }
 function cancelPreview() {
-  clearTimeout(pvLogT);
   if (pvKey === null) return;
   pvKey = null;
   $("#board").classList.remove("pv-on");
   paintQuiet = true; paintBoard(lastEval, lastFail); paintQuiet = false;
 }
-
-$("#board").addEventListener("pointerover", e => {
-  if (e.pointerType !== "mouse") return;
-  const node = e.target.closest("[data-k]"), k = node && node.dataset.k;
-  if (canPreview(k)) showPreview(k, "mouse"); else cancelPreview();
-});
-$("#board").addEventListener("pointerleave", e => {
-  if (e.pointerType === "mouse") cancelPreview();
-});
 
 $("#board").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse") return;
