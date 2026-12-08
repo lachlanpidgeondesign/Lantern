@@ -68,6 +68,8 @@
   --hedge:oklch(0.3398 0.1102 142.7);
   --hedge-ink:oklch(1 0 0);
   --lit:color-mix(in srgb,var(--glow) 18%,var(--background));
+  /* one neutral "problem" ink for every error: dashed outlines, sightlines */
+  --problem:color-mix(in oklch,var(--foreground) 45%,transparent);
   --nav-band:color-mix(in oklch,var(--_surface) 50%,transparent);
   --root-tint:color-mix(in srgb,var(--_surface) 30%,var(--background));
 }
@@ -95,7 +97,6 @@ svg{display:block}
 
 .content{width:100%;max-width:25rem;margin-inline:auto;padding:1rem 1rem 5rem;
   display:flex;flex-direction:column;align-items:center;gap:.75rem}
-#hud{min-height:1.3em}
 /* desktop: larger board, capped so the whole play area fits the window height */
 @media (min-width:720px){
   .content--play{max-width:clamp(25rem,100dvh - 13rem,38rem)}
@@ -163,7 +164,8 @@ svg{display:block}
 .cell{aspect-ratio:1;background:var(--background);display:grid;place-items:center;
   position:relative;transition:background-color .15s;image-rendering:pixelated}
 .cell--lit{background:var(--lit)}
-.cell--bad{background:color-mix(in oklch,var(--foreground) 12%,var(--background))}
+/* problems share one look: dashed inset outline in --problem ink */
+.cell--bad,.cell.fc-need,.cell--stone.clue-over{outline:1px dashed var(--problem);outline-offset:-4px}
 .spr{width:100%;height:100%;display:block;image-rendering:pixelated}
 
 /* pixel art cell types */
@@ -175,11 +177,11 @@ svg{display:block}
   font-family:var(--font-heading);font-weight:700;
   font-size:clamp(.85rem,4.2vw,1.2rem);color:#3a4a50;line-height:1;pointer-events:none}
 .cell--stone.clue-ok .clue{color:#2a7a3e}
-.cell--stone.clue-over .clue{color:oklch(0.86 0.16 25)}
+.cell--stone.clue-over .spr{filter:brightness(.75)}
+.cell--stone.clue-over .clue{color:#fff}
 
 /* pixel flowers */
 .cell--moon .spr{width:96%;height:96%}
-.cell--moon.cell--bad .spr{filter:hue-rotate(320deg) saturate(1.4)}
 .cell--sun .axis{position:absolute;background:rgba(200,170,40,.10);z-index:1}
 .cell--sun .axis.h{left:0;right:0;top:50%;height:16%;transform:translateY(-50%)}
 .cell--sun .axis.v{top:0;bottom:0;left:50%;width:16%;transform:translateX(-50%)}
@@ -215,7 +217,7 @@ svg{display:block}
 .cell .fly-spr{position:absolute;width:72%;height:72%;z-index:3;
   filter:drop-shadow(0 0 3px rgba(255,200,60,.7)) drop-shadow(0 0 8px rgba(255,200,60,.5));
   animation:place .2s cubic-bezier(.34,1.56,.64,1)}
-.cell--bad .fly-spr{filter:drop-shadow(0 0 3px rgba(224,86,61,.7)) drop-shadow(0 0 8px rgba(224,86,61,.5))}
+.cell--bad .fly-spr{filter:grayscale(.85);opacity:.7}
 @keyframes place{from{transform:scale(.4);opacity:0}}
 @keyframes pulse{0%,100%{opacity:.85;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
 
@@ -260,7 +262,16 @@ svg{display:block}
 .rulechip .spr{width:100%;height:100%}
 .rulechip--bad{background:color-mix(in oklch,var(--foreground) 12%,var(--background))}
 .rulechip--lg{flex:none;width:64px;height:64px}
-.hud--bad{color:var(--destructive)}
+/* status pill — same quiet surface as the flower key; icon names the cause */
+.hud{display:inline-flex;align-items:center;gap:.375rem;min-height:2rem;max-width:100%;
+  padding:.25rem .75rem .25rem .375rem;border-radius:999px;background:var(--muted);
+  color:var(--muted-foreground);font-size:.8125rem;font-weight:700;line-height:1.25;text-align:left;
+  visibility:hidden;opacity:0;transform:translateY(-3px);
+  transition:opacity .18s,transform .18s,visibility .18s}
+.hud.on{visibility:visible;opacity:1;transform:none}
+.hud__i{flex:none;width:22px;height:22px;display:grid;place-items:center;image-rendering:pixelated}
+.hud__i .spr{width:100%;height:100%}
+.hud__i .axis{display:none}
 @media (max-width:400px){.btn--board svg{display:none}}
 
 /* ── flower intro ─────────────────────────────────────────────────────── */
@@ -268,7 +279,7 @@ svg{display:block}
 .demos{display:flex;gap:1.5rem;justify-content:center;align-items:flex-end}
 .demo{display:grid;gap:.375rem;justify-items:center}
 .demo__l{font-size:.8125rem;font-weight:700}
-.demo__l--bad{color:var(--destructive)}
+.demo__l--bad{color:var(--muted-foreground)}
 .demo__l--ok{color:#2a7a3e}
 :root.dark .demo__l--ok{color:#6fcf8a}
 
@@ -341,8 +352,7 @@ svg{display:block}
 .cell--moon.fs-ok .spr{filter:drop-shadow(0 0 3px rgba(148,184,224,.8))}
 .cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
-.cell.fs-bad{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
-.cell--moon.cell--bad{background:var(--lit)}
+.cell.fs-bad{outline:1px dashed var(--problem);outline-offset:-4px}
 .cell.fs-change .spr{animation:fsIn .2s ease-out}
 @keyframes fsIn{from{transform:scale(.7);opacity:.4}}
 
@@ -356,6 +366,9 @@ svg{display:block}
 .fc-links [data-s="lit"] .cn,.fc-links [data-s="bad"] .cn{opacity:.6}
 .fc-links [data-s="ok"] .ln{stroke-dasharray:none;opacity:.45}
 .fc-links [data-s="bad"] .ln{stroke:var(--muted-foreground);opacity:.5}
+/* clashing lanterns: dashed sightline between them */
+.fc-links .sight line{stroke:var(--problem);stroke-width:1.5px;vector-effect:non-scaling-stroke;
+  stroke-dasharray:3 4;stroke-linecap:round}
 
 /* [FC2] sunflower: hairline cross, dashed until that direction is lit */
 .cell--sun .axis.h{height:1px;
@@ -405,7 +418,7 @@ svg{display:block}
 /* [FC6] flower that's blocking the solve: wilted + neutral dashes, pulses once */
 .cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
-.cell.fc-fail{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
+.cell.fc-fail{outline:1px dashed var(--problem);outline-offset:-4px}
 .cell.fc-pulse{z-index:5;animation:fcPulse .26s ease-out 2}
 @keyframes fcPulse{50%{transform:scale(1.12)}}
 </style>
@@ -457,7 +470,7 @@ svg{display:block}
       </nav>
     </div>
     <div class="content content--play" style="gap:1rem;padding-top:1rem">
-      <p class="small muted" id="hud"></p>
+      <p class="hud" id="hud" role="status" aria-live="polite"></p>
       <div class="fkey" id="fkey" hidden></div>
       <div class="boardwrap" id="boardwrap">
         <div class="board" id="board"></div>
@@ -813,28 +826,30 @@ function evaluate(g = level().grid, placed = S.placed) {
   return { cells, R, C, win, dark, faults, issues, placed: lant.length };
 }
 
-/* Most important problem first. Red rule breaks (clash, over-full stone)
-   are named before flowers. */
-const ISSUE_TEXT = [
-  ["see",   () => "Two lanterns can see each other."],
-  ["over",  () => "A stone touches too many lanterns."],
-  ["moon",  () => "A moonflower is in the light."],
-  ["dark",  n => `${n} square${n > 1 ? "s" : ""} still dark.`],
-  ["under", () => "A stone needs more lanterns next to it."],
-  ["sun",   () => "A sunflower needs light from its row and its column."],
-  ["twin",  () => "The twinflowers must share one lantern."]
-];
-function issueMessage(ev) {
-  if (ev.win) return "Solved! Every square is lit.";
-  if (!ev.placed) return "";
-  for (const [k, f] of ISSUE_TEXT) if (ev.issues[k]) return f(ev.issues[k]);
-  return "";
+/* One quiet status pill. Rule breaks show straight away; once every square
+   is lit, it names why the puzzle isn't solved yet. Empty when all is well. */
+const ISSUE_TEXT = {
+  see: "Two lanterns can see each other.",
+  over: "A stone touches too many lanterns.",
+  moon: "Light is reaching a moonflower.",
+  under: "A stone needs more lanterns next to it."
+};
+function hudIssue(ev, fail) {
+  if (ev.win || !ev.placed) return null;
+  for (const k of ["see", "over"]) if (ev.issues[k]) return { k, text: ISSUE_TEXT[k] };
+  if (fail) return { k: fail.kind, text: fail.text };
+  if (ev.issues.moon) return { k: "moon", text: ISSUE_TEXT.moon };
+  if (!ev.dark && ev.issues.under) return { k: "under", text: ISSUE_TEXT.under };
+  return null;
 }
-function paintHud(node, ev) {
-  node.textContent = issueMessage(ev);
-  /* [FC] red is kept for lantern clashes and over-full stones; flower
-     problems are shown on the flower itself, in neutral tones */
-  node.classList.toggle("hud--bad", ev.issues.see + ev.issues.over > 0);
+function paintHud(node, ev, fail) {
+  const is = hudIssue(ev, fail);
+  node.classList.toggle("on", !!is);
+  if (!is || node.dataset.sig === is.k + is.text) return;   // keeps old text while fading out
+  node.dataset.sig = is.k + is.text;
+  const icon = { see: FLY_SPR, over: STONE, under: STONE, moon: MOON_SPR, sun: SUN_SPR, twin: TWIN_SPR }[is.k];
+  node.innerHTML = `<span class="hud__i" aria-hidden="true">${icon}</span><span></span>`;
+  node.lastChild.textContent = is.text;
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -972,9 +987,35 @@ function fcLinks(ev, fail) {
 /* [FC*] Board decorations layered on top of paintCell. */
 function fcDecorate(ev, fail) {
   fcLinks(ev, fail);
+  fcSightlines(ev);
   const at = k => document.querySelector(`#board [data-k="${k}"]`);
   if (fail) for (const k of fail.keys) at(k).classList.add("fc-fail");   // [FC6]
+  /* every square lit, nothing else wrong: outline the stones still short */
+  if (!fail && !ev.dark && !ev.issues.see && !ev.issues.over && !ev.issues.moon)
+    for (const k in ev.cells) if (ev.cells[k].clue && ev.cells[k].clue.state === "under")
+      at(k).classList.add("fc-need");
   fcSpot();
+}
+
+/* Clashing lanterns: a dashed sightline between each pair that can see each other. */
+function fcSightlines(ev) {
+  const svg = $("#fc-links");
+  let grp = svg.querySelector(".sight");
+  if (!grp) {
+    grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    grp.setAttribute("class", "sight");
+    svg.appendChild(grp);
+  }
+  const bad = Object.keys(ev.cells).filter(k => ev.cells[k].bad);
+  const { hOf, vOf } = runs(level().grid);
+  let out = "";
+  bad.forEach((a, i) => bad.slice(i + 1).forEach(b => {
+    if (![...hOf[a], ...vOf[a]].some(([r, c]) => r + "," + c === b)) return;
+    const [r1, c1] = a.split(",").map(Number), [r2, c2] = b.split(",").map(Number);
+    const dx = Math.sign(c2 - c1) * .4, dy = Math.sign(r2 - r1) * .4;
+    out += `<line x1="${c1 + .5 + dx}" y1="${r1 + .5 + dy}" x2="${c2 + .5 - dx}" y2="${r2 + .5 - dy}"/>`;
+  }));
+  grp.innerHTML = out;
 }
 
 /* ── [FC6] flower-specific failure — every square lit, not solved, and a
@@ -1065,8 +1106,7 @@ function render() {
   fcKey();                                             // [FC5]
   paintBoard(ev, lastFail);
 
-  paintHud($("#hud"), ev);
-  if (lastFail) $("#hud").textContent = lastFail.text;   // [FC6] neutral, not red
+  paintHud($("#hud"), ev, lastFail);
   fcFailPulse(fail);
 
   /* playtest: count each time a rule break newly appears */
@@ -1578,7 +1618,7 @@ function buildTutoBoard(step) {
   });
   wrap.appendChild(board);
 
-  const hud = el("p", "small muted");
+  const hud = el("p", "hud");
   hud.id = "tuto-hud";
   hud.style.marginTop = ".5rem"; hud.style.textAlign = "center";
   wrap.appendChild(hud);
