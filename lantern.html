@@ -419,6 +419,13 @@ svg{display:block}
 .fkey__spr .axis{display:none}
 :root.fc .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
 @keyframes spotIn{from{box-shadow:inset 0 0 0 10px transparent}}
+
+/* [FC6] flower that's blocking the solve: wilted + red dashes, pulses once */
+:root.fc .cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.9;
+  filter:sepia(.5) hue-rotate(-35deg) saturate(1.8) brightness(.85)}
+:root.fc .cell.fc-fail{outline:2px dashed var(--destructive);outline-offset:-4px}
+:root.fc .cell.fc-pulse{z-index:5;animation:fcPulse .26s ease-out 2}
+@keyframes fcPulse{50%{transform:scale(1.12)}}
 </style>
 </head>
 <body>
@@ -931,14 +938,14 @@ function fcFlowerState(o) {
   return o.ok ? "ok" : o.split ? "bad" : o.lit ? "half" : "unmet";
 }
 
-function paintBoard(ev) {
+function paintBoard(ev, fail) {
   const g = level().grid;
   for (const node of $("#board").children) {
     if (!node.dataset.k) continue;
     const [r, c] = node.dataset.k.split(",").map(Number);
     paintCell(node, ev.cells[node.dataset.k], g[r][c]);
   }
-  if (FLOWER_CLARITY) fcDecorate(ev);
+  if (FLOWER_CLARITY) fcDecorate(ev, fail);
 }
 
 /* [FC2] Moonflower cue: a pixel crescent, i.e. "this one belongs to the dark". */
@@ -964,7 +971,7 @@ function twinPairs(g) {
 /* [FC2] Always-on dashed link between twins, routed through the valid
    corners. Built once per level so state changes can transition. */
 let fcPairs = [], linkLevel = "";
-function fcLinks(ev) {
+function fcLinks(ev, fail) {
   const svg = $("#fc-links"), g = level().grid, id = S.date + "|" + S.tier;
   if (linkLevel !== id) {
     linkLevel = id;
@@ -985,20 +992,52 @@ function fcLinks(ev) {
   }
   for (const grp of svg.querySelectorAll("[data-keys]")) {
     const [a, b] = grp.dataset.keys.split(" ").map(k => ev.cells[k]);
-    grp.dataset.s = a.ok ? "ok" : a.split ? "bad" : (a.lit || b.lit) ? "lit" : "idle";
+    grp.dataset.s = a.ok ? "ok" : (a.split || (fail && fail.kind === "twin")) ? "bad"
+      : (a.lit || b.lit) ? "lit" : "idle";
   }
 }
 
 /* [FC*] Board decorations layered on top of paintCell. */
-function fcDecorate(ev) {
-  fcLinks(ev);
+function fcDecorate(ev, fail) {
+  fcLinks(ev, fail);
   const at = k => document.querySelector(`#board [data-k="${k}"]`);
   /* [FC2] one twin lit, the other not yet: call out the partner. */
   for (const p of fcPairs) {
     const A = ev.cells[p.a], B = ev.cells[p.b];
     if (!A.ok && A.lit !== B.lit) at(A.lit ? p.b : p.a).classList.add("twin-call");
   }
+  if (fail) for (const k of fail.keys) at(k).classList.add("fc-fail");   // [FC6]
   fcSpot();
+}
+
+/* ── [FC6] flower-specific failure — every square lit, not solved, and a
+   flower rule is why. Lantern clashes and over-full stones keep their own
+   messages; flower reasons go ahead of "a stone needs more". ──────────── */
+let lastFail = null, failSig = "";
+function fcFailure(ev) {
+  if (!ev.placed || ev.win || ev.dark || ev.issues.see || ev.issues.over) return null;
+  const keys = { moon: [], sun: [], twin: [] };
+  for (const k in ev.cells) {
+    const o = ev.cells[k];
+    if (keys[o.kind] && !o.ok) keys[o.kind].push(k);
+  }
+  const kind = FLOWER_ORDER.find(f => keys[f].length);
+  if (!kind) return null;
+  const o = ev.cells[keys[kind][0]];
+  const text =
+    kind === "moon" ? "Light is reaching a moonflower. Keep it in the dark."
+    : kind === "sun" ? `A sunflower still needs light from its ${
+        !o.rowLit && !o.colLit ? "row and column" : o.rowLit ? "column" : "row"}.`
+    : keys.twin.some(k => ev.cells[k].split)
+      ? "The twins are lit by different lanterns. Light both with one."
+      : "A twinflower is still dark. One lantern must light both.";
+  return { kind, keys: keys[kind], text };
+}
+function fcFailPulse(fail) {
+  const sig = fail ? fail.kind + ":" + fail.keys.join(" ") : "";
+  if (sig === failSig) return;
+  failSig = sig;
+  if (fail) fail.keys.forEach(k => flash(k, "fc-pulse"));
 }
 
 /* ── [FC5] flower key — only the types in this puzzle; tap to spot them ──── */
@@ -1038,6 +1077,8 @@ function fcSpot() {
 let lastEval = null;
 function render() {
   const ev = evaluate(); lastEval = ev;
+  const fail = FLOWER_CLARITY ? fcFailure(ev) : null;  // [FC6]
+  lastFail = fail;
   const board = $("#board");
   board.style.gridTemplateColumns = `repeat(${ev.C},1fr)`;
   if (board.childElementCount !== ev.R * ev.C) {
@@ -1053,11 +1094,16 @@ function render() {
 
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
   if (FLOWER_CLARITY) fcKey();                         // [FC5]
-  paintBoard(ev);
+  paintBoard(ev, fail);
 
   $("#progress").textContent =
     `Puzzle ${ORDER.indexOf(S.tier) + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
   paintHud($("#hud"), ev);
+  if (fail) {                                          // [FC6]
+    $("#hud").textContent = fail.text;
+    $("#hud").classList.add("hud--bad");
+  }
+  if (FLOWER_CLARITY) fcFailPulse(fail);
 
   /* playtest: count each time a rule break newly appears */
   for (const k in S.stats.issues)
@@ -1344,7 +1390,7 @@ function cancelPreview() {
   if (pvKey === null) return;
   pvKey = null;
   $("#board").classList.remove("pv-on");
-  paintQuiet = true; paintBoard(lastEval); paintQuiet = false;
+  paintQuiet = true; paintBoard(lastEval, lastFail); paintQuiet = false;
 }
 
 $("#board").addEventListener("pointerover", e => {
@@ -1849,6 +1895,7 @@ function resetRound() {
   clearTimeout(doneT); disarmClear();
   if (FLOWER_CLARITY) fcHideTip();                     // [FC7]
   spot = null;                                         // [FC5]
+  failSig = "";                                        // [FC6]
   stopClock(); $("#timer").textContent = "00:00";
 }
 
