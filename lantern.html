@@ -1037,7 +1037,9 @@ function fcFailPulse(fail) {
   const sig = fail ? fail.kind + ":" + fail.keys.join(" ") : "";
   if (sig === failSig) return;
   failSig = sig;
-  if (fail) fail.keys.forEach(k => flash(k, "fc-pulse"));
+  if (!fail) return;
+  if (FLOWER_CLARITY) fail.keys.forEach(k => flash(k, "fc-pulse"));
+  log("flower_fail", { flower: fail.kind, n: fail.keys.length });   // [FC8] both arms
 }
 
 /* ── [FC5] flower key — only the types in this puzzle; tap to spot them ──── */
@@ -1063,6 +1065,7 @@ $("#fkey").addEventListener("click", e => {
   const b = e.target.closest("[data-f]");
   if (!b) return;
   spot = b.dataset.f;
+  log("flower_key", { flower: spot });                // [FC8]
   clearTimeout(spotT);
   spotT = setTimeout(() => { spot = null; fcSpot(); }, 1600);
   fcSpot();
@@ -1077,8 +1080,8 @@ function fcSpot() {
 let lastEval = null;
 function render() {
   const ev = evaluate(); lastEval = ev;
-  const fail = FLOWER_CLARITY ? fcFailure(ev) : null;  // [FC6]
-  lastFail = fail;
+  const fail = fcFailure(ev);         // [FC6] computed in both arms so [FC8] can compare
+  lastFail = FLOWER_CLARITY ? fail : null;
   const board = $("#board");
   board.style.gridTemplateColumns = `repeat(${ev.C},1fr)`;
   if (board.childElementCount !== ev.R * ev.C) {
@@ -1093,17 +1096,18 @@ function render() {
   if (oldHintOv) oldHintOv.remove();
 
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
+  clearTimeout(pvLogT);                                // [FC8]
   if (FLOWER_CLARITY) fcKey();                         // [FC5]
-  paintBoard(ev, fail);
+  paintBoard(ev, lastFail);
 
   $("#progress").textContent =
     `Puzzle ${ORDER.indexOf(S.tier) + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
   paintHud($("#hud"), ev);
-  if (fail) {                                          // [FC6]
-    $("#hud").textContent = fail.text;
+  if (lastFail) {                                      // [FC6]
+    $("#hud").textContent = lastFail.text;
     $("#hud").classList.add("hud--bad");
   }
-  if (FLOWER_CLARITY) fcFailPulse(fail);
+  fcFailPulse(fail);
 
   /* playtest: count each time a rule break newly appears */
   for (const k in S.stats.issues)
@@ -1364,7 +1368,7 @@ function flash(k, cls) {
    stood on that empty square (ghost lantern, newly lit squares dotted,
    flowers in their would-be state) without placing it. Moving away or
    releasing cancels. A quick tap still places as before. */
-let pvKey = null, hold = null, swallowClick = false;
+let pvKey = null, hold = null, swallowClick = false, pvLogT = null;
 const HOLD_MS = 380;
 
 function canPreview(k) {
@@ -1372,7 +1376,7 @@ function canPreview(k) {
   const [r, c] = k.split(",").map(Number);
   return kindOf(level().grid[r][c]) === "path";
 }
-function showPreview(k) {
+function showPreview(k, input) {
   if (pvKey === k) return;
   const hyp = new Map(S.placed); hyp.set(k, "lantern");
   const ev = evaluate(level().grid, hyp);
@@ -1385,8 +1389,18 @@ function showPreview(k) {
     if (j && ev.cells[j].lit && !lastEval.cells[j].lit) node.classList.add("pv-new");
   }
   board.querySelector(`[data-k="${k}"]`).classList.add("pv-at");
+
+  /* [FC8] which flower types this preview would change; mouse logs only
+     after a short dwell so sweeping across the board isn't counted */
+  const flowers = [...new Set(Object.keys(ev.cells)
+    .filter(j => FC_TIP[ev.cells[j].kind] &&
+      fcFlowerState(ev.cells[j]) !== fcFlowerState(lastEval.cells[j]))
+    .map(j => ev.cells[j].kind))];
+  clearTimeout(pvLogT);
+  pvLogT = setTimeout(() => log("preview", { input, flowers }), input === "mouse" ? 600 : 0);
 }
 function cancelPreview() {
+  clearTimeout(pvLogT);
   if (pvKey === null) return;
   pvKey = null;
   $("#board").classList.remove("pv-on");
@@ -1396,7 +1410,7 @@ function cancelPreview() {
 $("#board").addEventListener("pointerover", e => {
   if (e.pointerType !== "mouse") return;
   const node = e.target.closest("[data-k]"), k = node && node.dataset.k;
-  if (canPreview(k)) showPreview(k); else cancelPreview();
+  if (canPreview(k)) showPreview(k, "mouse"); else cancelPreview();
 });
 $("#board").addEventListener("pointerleave", e => {
   if (e.pointerType === "mouse") cancelPreview();
@@ -1407,7 +1421,7 @@ $("#board").addEventListener("pointerdown", e => {
   const node = e.target.closest("[data-k]"), k = node && node.dataset.k;
   if (!canPreview(k)) return;
   const h = hold = { k, x: e.clientX, y: e.clientY, on: false };
-  h.t = setTimeout(() => { h.on = true; showPreview(k); }, HOLD_MS);
+  h.t = setTimeout(() => { h.on = true; showPreview(k, e.pointerType); }, HOLD_MS);
 });
 /* on window: the touched element is repainted mid-hold, so don't rely on it */
 addEventListener("pointermove", e => {
@@ -1480,6 +1494,9 @@ $("#hintBtn").onclick = () => {
   else S.placed.set(add, "lantern");
   S.penalty += 30; S.hints++;
   log("hint", { action: remove ? "remove" : "add", n: S.hints });
+  const near = flowersNear(remove || add);             // [FC8] both arms
+  if (near.adj.length || near.line.length)
+    log("hint_flower", { action: remove ? "remove" : "add", ...near });
   clearFlowerHints();
   if (!S.running) startClock();
   render();
@@ -1492,6 +1509,22 @@ $("#hintBtn").onclick = () => {
     toast("Added a lantern · +30s");
   }
 };
+
+/* [FC8] flower types touching a cell (adj) or sharing its light lines (line) */
+function flowersNear(k) {
+  const g = level().grid, [r, c] = k.split(",").map(Number);
+  const adj = new Set(), line = new Set();
+  for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+    const f = kindOf((g[r + dr] || [])[c + dc]);
+    if (FC_TIP[f]) adj.add(f);
+  }
+  const { hOf, vOf } = runs(g);
+  for (const [rr, cc] of [...hOf[k], ...vOf[k]]) {
+    const f = kindOf(g[rr][cc]);
+    if (FC_TIP[f]) line.add(f);
+  }
+  return { adj: [...adj], line: [...line] };
+}
 
 /* ── clock ─────────────────────────────────────────────────────────────── */
 let tick = null;
@@ -1762,6 +1795,7 @@ $("#intro-ok").onclick = nextIntro;
    The intro stays. Skipping it is safe because each flower type's tooltip
    then pops up on the board once, by itself, one type at a time. */
 $("#intro-skip").onclick = () => {
+  log("flower_intro_skip", { skipped: introQueue.slice() });   // [FC8]
   introQueue.forEach(f => S.seenFlowers.add(f));
   introQueue = [];
   nextIntro();
