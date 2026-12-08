@@ -554,6 +554,7 @@ svg{display:block}
       <p class="lede" id="intro-rule"></p>
       <div class="demos" id="intro-demos"></div>
       <button class="btn btn--primary" id="intro-ok" style="min-width:12rem">Got it</button>
+      <button class="textbtn" id="intro-skip" hidden>Skip the rest</button>
     </div>
   </div>
 </div>
@@ -1223,6 +1224,7 @@ $("#board").addEventListener("click", e => {
       if (!wasOn) {
         if (kind === "sun") drawSunHint(r, c);
         fcShowTip(node, kind, "tap");
+        markTipSeen(kind);                               // [FC4]
         log("flower_tip", { flower: kind, via: "tap" });
       }
       return;
@@ -1637,7 +1639,11 @@ function showIntros() {
 }
 function nextIntro() {
   const f = introQueue.shift();
-  if (!f) { $("#intro").classList.remove("on"); return; }
+  if (!f) {
+    $("#intro").classList.remove("on");
+    if (FLOWER_CLARITY) { clearTimeout(autoTipT); autoTipT = setTimeout(fcAutoTips, 300); }  // [FC4]
+    return;
+  }
   S.seenFlowers.add(f);
   log("flower_intro", { flower: f });
   const F = FLOWERS[f];
@@ -1652,9 +1658,45 @@ function nextIntro() {
     demos.appendChild(d);
   }
   $("#intro-ok").textContent = introQueue.length ? "Next" : "Got it";
+  $("#intro-skip").hidden = !FLOWER_CLARITY || !introQueue.length;   // [FC4]
   $("#intro").classList.add("on");
 }
 $("#intro-ok").onclick = nextIntro;
+
+/* ── [FC4] skippable intro + first-sight tooltips ─────────────────────────────────────
+   The intro stays. Skipping it is safe because each flower type's tooltip
+   then pops up on the board once, by itself, one type at a time. */
+$("#intro-skip").onclick = () => {
+  introQueue.forEach(f => S.seenFlowers.add(f));
+  introQueue = [];
+  nextIntro();
+};
+
+const tipSeenKey = f => "lantern.tipSeen." + f;
+function tipSeen(f) {
+  try { return localStorage.getItem(tipSeenKey(f)) === "1"; } catch { return false; }
+}
+function markTipSeen(f) {
+  try { localStorage.setItem(tipSeenKey(f), "1"); } catch { /* private mode */ }
+}
+let autoTipT = null;
+function fcAutoTips() {
+  clearTimeout(autoTipT);
+  if (S.screen !== "play" || S.won || $("#intro").classList.contains("on")) return;
+  if (tipOpen) { autoTipT = setTimeout(fcAutoTips, 2000); return; }  // they're reading one
+  const g = level().grid;
+  const f = FLOWER_ORDER.find(f => !tipSeen(f) && g.flat().some(v => kindOf(v) === f));
+  if (!f) return;
+  const node = [...$("#board").children]
+    .find(n => n.dataset.k && lastEval.cells[n.dataset.k].kind === f);
+  markTipSeen(f);
+  fcShowTip(node, f, "auto");
+  log("flower_tip", { flower: f, via: "auto" });
+  autoTipT = setTimeout(() => {
+    if (tipOpen && tipOpen.via === "auto") clearFlowerHints();
+    fcAutoTips();
+  }, 3500);
+}
 
 /* ── rules sheet (the ? button) — pauses the clock while open ─────────── */
 const CORE_RULES = [
