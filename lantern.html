@@ -189,15 +189,7 @@ svg{display:block}
 .twinid{position:absolute;right:3px;bottom:1px;font-size:.5625rem;font-weight:700;
   color:var(--muted-foreground)}
 
-/* flower tooltips */
 .cell--flower{cursor:pointer}
-.flower-tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
-  white-space:nowrap;font-family:var(--font-heading);font-weight:700;
-  font-size:.6875rem;color:var(--muted-foreground);line-height:1.3;
-  padding:2px 6px 3px;border-radius:4px;z-index:20;pointer-events:none;
-  background:color-mix(in srgb,var(--background) 85%,transparent);
-  opacity:0;transition:opacity .15s}
-.cell--flower.tip-on .flower-tip{opacity:1}
 
 /* board-level hint overlays */
 .board{position:relative}
@@ -212,17 +204,6 @@ svg{display:block}
   animation:vGrow var(--dur,.3s) ease-out forwards}
 @keyframes hGrow{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
 @keyframes vGrow{from{clip-path:inset(50% 0 50% 0)}to{clip-path:inset(0 0 0 0)}}
-/* twinflower L-shaped lines */
-.hint-line--twin-seg{height:2px;transform-origin:0 50%;
-  background:repeating-linear-gradient(90deg,rgba(241,155,206,.7) 0 4px,transparent 4px 7px);
-  animation:segGrow var(--dur,.25s) var(--delay,0s) ease-out both}
-.hint-line--twin-seg.seg-v{width:2px;height:auto;transform-origin:50% 0;
-  background:repeating-linear-gradient(180deg,rgba(241,155,206,.7) 0 4px,transparent 4px 7px);
-  animation:segGrowV var(--dur,.25s) var(--delay,0s) ease-out both}
-@keyframes segGrow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes segGrowRev{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
-@keyframes segGrowV{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes segGrowVRev{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
 
 /* pixel lantern */
 .cell .fly-spr{position:absolute;width:72%;height:72%;z-index:3;
@@ -336,29 +317,27 @@ svg{display:block}
   *{animation:none!important;transition:none!important}
 }
 
-/* ══ FLOWER_CLARITY [FC] — everything below only applies under :root.fc ══ */
+/* ══ flower clarity [FC] ═════════════════════════════════════════════════ */
 .boardwrap{position:relative;width:100%}
 .fc-links{position:absolute;left:1px;top:1px;width:calc(100% - 2px);height:calc(100% - 2px);
   z-index:4;pointer-events:none;overflow:visible}
-.fc-tip{display:none}
-:root:not(.fc) .fc-links{display:none}
 
 /* [FC1] flower states — placeholder frames made from scale/opacity/filter.
    Shape and opacity carry the state, colour only reinforces it:
    unmet = small closed bud, half = part-open, ok = full size + glow,
    bad = wilted (tilted, drooping) + dashed outline. */
-:root.fc .cell--flower .spr{transform-origin:50% 85%;transition:none}
-:root.fc .cell.fs-unmet .spr{transform:scale(.74);opacity:.55;filter:saturate(.3) brightness(.92)}
-:root.fc .cell.fs-half .spr{transform:scale(.88);opacity:.85;filter:saturate(.75)}
-:root.fc .cell.fs-ok .spr{transform:none;opacity:1;
+.cell--flower .spr{transform-origin:50% 85%;transition:none}
+.cell.fs-unmet .spr{transform:scale(.74);opacity:.55;filter:saturate(.3) brightness(.92)}
+.cell.fs-half .spr{transform:scale(.88);opacity:.85;filter:saturate(.75)}
+.cell.fs-ok .spr{transform:none;opacity:1;
   filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(245,197,24,.6))}
-:root.fc .cell--twin.fs-ok .spr{filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(240,150,200,.75))}
-:root.fc .cell--moon.fs-ok .spr{filter:drop-shadow(0 0 3px rgba(148,184,224,.8))}
-:root.fc .cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
+.cell--twin.fs-ok .spr{filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(240,150,200,.75))}
+.cell--moon.fs-ok .spr{filter:drop-shadow(0 0 3px rgba(148,184,224,.8))}
+.cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
-:root.fc .cell.fs-bad{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
-:root.fc .cell--moon.cell--bad{background:var(--lit)}
-:root.fc .cell.fs-change .spr{animation:fsIn .2s ease-out}
+.cell.fs-bad{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
+.cell--moon.cell--bad{background:var(--lit)}
+.cell.fs-change .spr{animation:fsIn .2s ease-out}
 @keyframes fsIn{from{transform:scale(.7);opacity:.4}}
 
 /* [FC2] twin link: hairline dashes, barely there at rest; a touch stronger
@@ -373,35 +352,34 @@ svg{display:block}
 .fc-links [data-s="bad"] .ln{stroke:var(--muted-foreground);opacity:.5}
 
 /* [FC2] sunflower: hairline cross, dashed until that direction is lit */
-:root.fc .cell--sun .axis.h{height:1px;
+.cell--sun .axis.h{height:1px;
   background:repeating-linear-gradient(90deg,rgba(190,150,20,.45) 0 2px,transparent 2px 5px)}
-:root.fc .cell--sun .axis.v{width:1px;
+.cell--sun .axis.v{width:1px;
   background:repeating-linear-gradient(180deg,rgba(190,150,20,.45) 0 2px,transparent 2px 5px)}
-:root.fc .cell--sun.sun-row-lit .axis.h,
-:root.fc .cell--sun.sun-col-lit .axis.v{background:rgba(220,170,20,.6)}
+.cell--sun.sun-row-lit .axis.h,
+.cell--sun.sun-col-lit .axis.v{background:rgba(220,170,20,.6)}
 
 /* [FC2] moonflower: crescent badge, and its square sits in a little shade */
 .moonbadge{position:absolute;top:5%;right:5%;width:28%;height:28%;fill:#5b7fb8;opacity:.9}
 :root.dark .moonbadge{fill:#a9c2ec}
-:root.fc .cell--moon:not(.cell--lit){background:color-mix(in oklch,var(--foreground) 6%,var(--background))}
+.cell--moon:not(.cell--lit){background:color-mix(in oklch,var(--foreground) 6%,var(--background))}
 
 /* [FC3] placement preview: ghost lantern, newly lit squares get a dot texture */
-:root.fc .board{-webkit-touch-callout:none}
-:root.fc .board.pv-on .cell.pv-new:not(.cell--bad){
+.board{-webkit-touch-callout:none}
+.board.pv-on .cell.pv-new:not(.cell--bad){
   background-color:color-mix(in oklch,var(--lit) 60%,var(--background));
   background-image:radial-gradient(circle,color-mix(in oklch,var(--glow-deep) 45%,transparent) 1px,transparent 1.6px);
   background-size:6px 6px}
-:root.fc .pv-at .fly-spr{opacity:.5;animation:none}
+.pv-at .fly-spr{opacity:.5;animation:none}
 
-/* [FC7] floating flower tooltip (replaces the in-cell one under the flag) */
-:root.fc .flower-tip{display:none}
-:root.fc .fc-tip{display:block;position:absolute;left:0;top:0;z-index:20;
+/* [FC7] floating flower tooltip */
+.fc-tip{position:absolute;left:0;top:0;z-index:20;
   width:max-content;max-width:min(13rem,80%);text-align:left;
   font-family:var(--font-heading);font-weight:700;font-size:.75rem;line-height:1.3;
   padding:4px 8px 5px;border-radius:6px;color:var(--foreground);background:var(--popover);
   border:1px solid var(--border);box-shadow:0 2px 8px oklch(0 0 0/.15);
   pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
-:root.fc .fc-tip.on{visibility:visible;opacity:1}
+.fc-tip.on{visibility:visible;opacity:1}
 
 /* [FC5] flower key — one quiet strip above the board, icon + two-line rule
    per flower (laid out like Netflix Starstruck's rule bar, minus the close) */
@@ -415,14 +393,14 @@ svg{display:block}
 .fkey__i:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring)}
 .fkey__spr{flex:none;width:28px;height:28px;display:grid;place-items:center;image-rendering:pixelated}
 .fkey__spr .axis{display:none}
-:root.fc .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
+.cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
 @keyframes spotIn{from{box-shadow:inset 0 0 0 10px transparent}}
 
 /* [FC6] flower that's blocking the solve: wilted + neutral dashes, pulses once */
-:root.fc .cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
+.cell.fc-fail .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
-:root.fc .cell.fc-fail{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
-:root.fc .cell.fc-pulse{z-index:5;animation:fcPulse .26s ease-out 2}
+.cell.fc-fail{outline:1px dashed color-mix(in oklch,var(--muted-foreground) 60%,transparent);outline-offset:-4px}
+.cell.fc-pulse{z-index:5;animation:fcPulse .26s ease-out 2}
 @keyframes fcPulse{50%{transform:scale(1.12)}}
 </style>
 </head>
@@ -630,20 +608,9 @@ svg{display:block}
    Optional: add ?src=remote / ?src=unmoderated to the link to tag sessions. */
 const SHEET_URL = "";
 
-/* ══ FEATURE FLAG — FLOWER_CLARITY ══════════════════════════════════════════
-   Flower state art, twin links, placement preview, first-sight tooltips,
-   flower key and flower-specific failure feedback. Presentation only: rules,
-   generator and solver are untouched. Every change is tagged [FC].
-   Off by default. ?fc=1 turns it on, ?fc=0 off; the choice is remembered.
-   Every logged event carries data.fc (0/1) so the arms can be compared. */
-const FLOWER_CLARITY = (() => {
-  const q = new URLSearchParams(location.search).get("fc");
-  try {
-    if (q === "1" || q === "0") localStorage.setItem("lantern.fc", q);
-    return localStorage.getItem("lantern.fc") === "1";
-  } catch { return q === "1"; }
-})();
-document.documentElement.classList.toggle("fc", FLOWER_CLARITY);
+/* Flower clarity: flower state art, twin links, placement preview,
+   first-sight tooltips, flower key and flower-specific failure feedback.
+   Presentation only: rules, generator and solver are untouched. Tagged [FC]. */
 
 const SID = (() => {
   const fresh = () => [...crypto.getRandomValues(new Uint8Array(4))]
@@ -660,7 +627,7 @@ const SRC = (new URLSearchParams(location.search).get("src") || "")
 function logRow(event, data) {
   return { sid: SID, src: SRC, t: new Date().toISOString(), event,
     tier: S.tier, elapsed: S.seconds + S.penalty,
-    data: { ...data, fc: FLOWER_CLARITY ? 1 : 0 } };
+    data };
 }
 function log(event, data = {}) {
   const row = logRow(event, data);
@@ -844,11 +811,12 @@ function evaluate(g = level().grid, placed = S.placed) {
   return { cells, R, C, win, dark, faults, issues, placed: lant.length };
 }
 
-/* Most important problem first; the first three are rule breaks. */
+/* Most important problem first. Red rule breaks (clash, over-full stone)
+   are named before flowers. */
 const ISSUE_TEXT = [
   ["see",   () => "Two lanterns can see each other."],
-  ["moon",  () => "A moonflower is in the light."],
   ["over",  () => "A stone touches too many lanterns."],
+  ["moon",  () => "A moonflower is in the light."],
   ["dark",  n => `${n} square${n > 1 ? "s" : ""} still dark.`],
   ["under", () => "A stone needs more lanterns next to it."],
   ["sun",   () => "A sunflower needs light from its row and its column."],
@@ -857,19 +825,14 @@ const ISSUE_TEXT = [
 function issueMessage(ev) {
   if (ev.win) return "Solved! Every square is lit.";
   if (!ev.placed) return "Tap a square to place a lantern.";
-  /* [FC] red rule breaks (clash, over-full stone) are named before flowers */
-  const order = FLOWER_CLARITY
-    ? ["see", "over", "moon", "dark", "under", "sun", "twin"].map(k => ISSUE_TEXT.find(x => x[0] === k))
-    : ISSUE_TEXT;
-  for (const [k, f] of order) if (ev.issues[k]) return f(ev.issues[k]);
+  for (const [k, f] of ISSUE_TEXT) if (ev.issues[k]) return f(ev.issues[k]);
   return "";
 }
 function paintHud(node, ev) {
   node.textContent = issueMessage(ev);
   /* [FC] red is kept for lantern clashes and over-full stones; flower
      problems are shown on the flower itself, in neutral tones */
-  node.classList.toggle("hud--bad", FLOWER_CLARITY
-    ? ev.issues.see + ev.issues.over > 0 : ev.faults > 0);
+  node.classList.toggle("hud--bad", ev.issues.see + ev.issues.over > 0);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -905,24 +868,22 @@ function paintCell(node, o, v) {
 
   if (o.kind === "moon") {
     node.classList.add("cell--moon", "cell--flower");
-    node.innerHTML = MOON_SPR + '<span class="flower-tip">Keep in shade</span>';
+    node.innerHTML = MOON_SPR;
   }
   else if (o.kind === "sun") {
     node.classList.add("cell--sun", "cell--flower");
     if (o.rowLit) node.classList.add("sun-row-lit");
     if (o.colLit) node.classList.add("sun-col-lit");
     if (o.ok) node.classList.add("sun-open");
-    node.innerHTML = SUN_SPR +
-      '<span class="flower-tip">Light both ways</span>';
+    node.innerHTML = SUN_SPR;
   } else if (o.kind === "twin") {
     node.classList.add("cell--twin", "cell--flower");
     if (o.ok) node.classList.add("twin-done");
-    node.innerHTML = TWIN_SPR +
-      '<span class="flower-tip">One lantern lights both</span>';
+    node.innerHTML = TWIN_SPR;
   }
 
   /* [FC1] unmet / half / ok / bad, from the same evaluate() result. */
-  if (FLOWER_CLARITY && node.classList.contains("cell--flower")) {
+  if (node.classList.contains("cell--flower")) {
     const fs = fcFlowerState(o);
     node.classList.add("fs-" + fs);
     if (prevFs && prevFs !== fs && !paintQuiet) node.classList.add("fs-change");
@@ -950,7 +911,7 @@ function paintBoard(ev, fail) {
     const [r, c] = node.dataset.k.split(",").map(Number);
     paintCell(node, ev.cells[node.dataset.k], g[r][c]);
   }
-  if (FLOWER_CLARITY) fcDecorate(ev, fail);
+  fcDecorate(ev, fail);
 }
 
 /* [FC2] Moonflower cue: a pixel crescent, i.e. "this one belongs to the dark". */
@@ -1042,8 +1003,8 @@ function fcFailPulse(fail) {
   if (sig === failSig) return;
   failSig = sig;
   if (!fail) return;
-  if (FLOWER_CLARITY) fail.keys.forEach(k => flash(k, "fc-pulse"));
-  log("flower_fail", { flower: fail.kind, n: fail.keys.length });   // [FC8] both arms
+  fail.keys.forEach(k => flash(k, "fc-pulse"));
+  log("flower_fail", { flower: fail.kind, n: fail.keys.length });   // [FC8]
 }
 
 /* ── [FC5] flower key — only the types in this puzzle; tap to spot them ──── */
@@ -1084,8 +1045,7 @@ function fcSpot() {
 let lastEval = null;
 function render() {
   const ev = evaluate(); lastEval = ev;
-  const fail = fcFailure(ev);         // [FC6] computed in both arms so [FC8] can compare
-  lastFail = FLOWER_CLARITY ? fail : null;
+  const fail = lastFail = fcFailure(ev);   // [FC6]
   const board = $("#board");
   board.style.gridTemplateColumns = `repeat(${ev.C},1fr)`;
   if (board.childElementCount !== ev.R * ev.C) {
@@ -1100,7 +1060,7 @@ function render() {
   if (oldHintOv) oldHintOv.remove();
 
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
-  if (FLOWER_CLARITY) fcKey();                         // [FC5]
+  fcKey();                                             // [FC5]
   paintBoard(ev, lastFail);
 
   $("#progress").textContent =
@@ -1126,10 +1086,9 @@ let prevIssues = {};
    FLOWER HINT OVERLAYS — lines drawn on the board across grid cells
    ════════════════════════════════════════════════════════════════════════ */
 function clearFlowerHints() {
-  document.querySelectorAll(".tip-on").forEach(n => n.classList.remove("tip-on"));
   const old = document.querySelector(".hint-overlay");
   if (old) old.remove();
-  if (FLOWER_CLARITY) fcHideTip();
+  fcHideTip();
 }
 
 /* ── [FC7] floating flower tooltip ─────────────────────────────────────────────────
@@ -1253,61 +1212,6 @@ function drawSunHint(sr, sc) {
   }
 }
 
-function drawTwinHint(tr, tc, pairId) {
-  const board = $("#board");
-  const g = level().grid, R = g.length, C = g[0].length;
-  /* Find the other twin */
-  let or = -1, oc = -1;
-  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-    if (g[r][c] === pairId && (r !== tr || c !== tc)) { or = r; oc = c; }
-  }
-  if (or < 0) return;
-
-  const overlay = el("div", "hint-overlay");
-  board.appendChild(overlay);
-
-  const a = cellCentre(board, tr, tc);
-  const b = cellCentre(board, or, oc);
-  if (!a || !b) return;
-
-  /* Draw two L-shaped paths, one from each twin */
-  /* Path 1: A → corner1(A.row, B.col) → B — horizontal then vertical */
-  const c1 = cellCentre(board, tr, oc);
-  /* Path 2: B → corner2(B.row, A.col) → A — horizontal then vertical */
-  const c2 = cellCentre(board, or, tc);
-
-  function drawL(from, corner, to) {
-    if (!corner) return;
-    /* Segment 1: horizontal from "from" to corner */
-    const seg1 = el("div", "hint-line hint-line--twin-seg");
-    const hLeft = Math.min(from.x, corner.x);
-    const hRight = Math.max(from.x, corner.x);
-    seg1.style.left = hLeft + "px";
-    seg1.style.top = from.y + "px";
-    seg1.style.width = (hRight - hLeft) + "px";
-    const dur1 = Math.min(0.15 + (hRight - hLeft) / 600, 0.4);
-    seg1.style.setProperty("--dur", dur1 + "s");
-    if (corner.x < from.x) seg1.style.animationName = "segGrowRev";
-    overlay.appendChild(seg1);
-
-    /* Segment 2: vertical from corner to "to" */
-    const seg2 = el("div", "hint-line hint-line--twin-seg seg-v");
-    const vTop = Math.min(corner.y, to.y);
-    const vBot = Math.max(corner.y, to.y);
-    seg2.style.left = corner.x + "px";
-    seg2.style.top = vTop + "px";
-    seg2.style.height = (vBot - vTop) + "px";
-    const dur2 = Math.min(0.15 + (vBot - vTop) / 600, 0.4);
-    seg2.style.setProperty("--dur", dur2 + "s");
-    seg2.style.setProperty("--delay", dur1 + "s");
-    if (to.y < corner.y) seg2.style.animationName = "segGrowVRev";
-    overlay.appendChild(seg2);
-  }
-
-  drawL(a, c1, b);
-  drawL(b, c2, a);
-}
-
 /* ════════════════════════════════════════════════════════════════════════
    INTERACTION — tap toggles lantern on/off
    ════════════════════════════════════════════════════════════════════════ */
@@ -1323,25 +1227,13 @@ $("#board").addEventListener("click", e => {
   /* Flower tap → toggle tooltip instead of placing lantern */
   const kind = kindOf(gv);
   if (kind === "moon" || kind === "sun" || kind === "twin") {
-    if (FLOWER_CLARITY) {                                // [FC7] floating tooltip
-      const wasOn = tipOpen && tipOpen.k === k;
-      clearFlowerHints();
-      if (!wasOn) {
-        if (kind === "sun") drawSunHint(r, c);
-        fcShowTip(node, kind, "tap");
-        markTipSeen(kind);                               // [FC4]
-        log("flower_tip", { flower: kind, via: "tap" });
-      }
-      return;
-    }
-    const wasOn = node.classList.contains("tip-on");
-    /* close any other open tips + overlays first */
+    const wasOn = tipOpen && tipOpen.k === k;            // [FC7] floating tooltip
     clearFlowerHints();
     if (!wasOn) {
-      node.classList.add("tip-on");
       if (kind === "sun") drawSunHint(r, c);
-      if (kind === "twin") drawTwinHint(r, c, gv);
-      log("flower_tip", { flower: kind });
+      fcShowTip(node, kind, "tap");
+      markTipSeen(kind);                                 // [FC4]
+      log("flower_tip", { flower: kind, via: "tap" });
     }
     return;
   }
@@ -1379,7 +1271,7 @@ let pvKey = null, hold = null, swallowClick = false;
 const HOLD_MS = 380;
 
 function canPreview(k) {
-  if (!FLOWER_CLARITY || S.won || !k || S.placed.has(k)) return false;
+  if (S.won || !k || S.placed.has(k)) return false;
   const [r, c] = k.split(",").map(Number);
   return kindOf(level().grid[r][c]) === "path";
 }
@@ -1489,7 +1381,7 @@ $("#hintBtn").onclick = () => {
   else S.placed.set(add, "lantern");
   S.penalty += 30; S.hints++;
   log("hint", { action: remove ? "remove" : "add", n: S.hints });
-  const near = flowersNear(remove || add);             // [FC8] both arms
+  const near = flowersNear(remove || add);             // [FC8]
   if (near.adj.length || near.line.length)
     log("hint_flower", { action: remove ? "remove" : "add", ...near });
   clearFlowerHints();
@@ -1764,7 +1656,7 @@ function nextIntro() {
   const f = introQueue.shift();
   if (!f) {
     $("#intro").classList.remove("on");
-    if (FLOWER_CLARITY) { clearTimeout(autoTipT); autoTipT = setTimeout(fcAutoTips, 300); }  // [FC4]
+    clearTimeout(autoTipT); autoTipT = setTimeout(fcAutoTips, 300);   // [FC4]
     return;
   }
   S.seenFlowers.add(f);
@@ -1781,7 +1673,7 @@ function nextIntro() {
     demos.appendChild(d);
   }
   $("#intro-ok").textContent = introQueue.length ? "Next" : "Got it";
-  $("#intro-skip").hidden = !FLOWER_CLARITY || !introQueue.length;   // [FC4]
+  $("#intro-skip").hidden = !introQueue.length;      // [FC4]
   $("#intro").classList.add("on");
 }
 $("#intro-ok").onclick = nextIntro;
@@ -1922,7 +1814,7 @@ function resetRound() {
   S.placed.clear(); S.history = []; S.stats = newStats(); prevIssues = {};
   S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
   clearTimeout(doneT); disarmClear();
-  if (FLOWER_CLARITY) fcHideTip();                     // [FC7]
+  fcHideTip();                                         // [FC7]
   spot = null;                                         // [FC5]
   failSig = "";                                        // [FC6]
   stopClock(); $("#timer").textContent = "00:00";

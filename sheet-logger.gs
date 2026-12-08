@@ -27,7 +27,7 @@ const EVENTS = [
   "session_start", "tutorial_start", "tutorial_step", "tutorial_skip",
   "tutorial_done", "flower_intro", "puzzle_start", "hint", "rules_open",
   "flower_tip", "puzzle_complete", "all_done", "abandon",
-  // FLOWER_CLARITY experiment
+  // flower clarity
   "flower_key", "preview", "flower_fail", "hint_flower", "flower_intro_skip"
 ];
 const MAX_BODY = 4000;
