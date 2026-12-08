@@ -397,6 +397,16 @@ svg{display:block}
   background-image:radial-gradient(circle,color-mix(in oklch,var(--glow-deep) 45%,transparent) 1px,transparent 1.6px);
   background-size:6px 6px}
 :root.fc .pv-at .fly-spr{opacity:.5;animation:none}
+
+/* [FC7] floating flower tooltip (replaces the in-cell one under the flag) */
+:root.fc .flower-tip{display:none}
+:root.fc .fc-tip{display:block;position:absolute;left:0;top:0;z-index:20;
+  width:max-content;max-width:min(13rem,80%);text-align:left;
+  font-family:var(--font-heading);font-weight:700;font-size:.75rem;line-height:1.3;
+  padding:4px 8px 5px;border-radius:6px;color:var(--foreground);background:var(--popover);
+  border:1px solid var(--border);box-shadow:0 2px 8px oklch(0 0 0/.15);
+  pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
+:root.fc .fc-tip.on{visibility:visible;opacity:1}
 </style>
 </head>
 <body>
@@ -1019,7 +1029,68 @@ function clearFlowerHints() {
   document.querySelectorAll(".tip-on").forEach(n => n.classList.remove("tip-on"));
   const old = document.querySelector(".hint-overlay");
   if (old) old.remove();
+  if (FLOWER_CLARITY) fcHideTip();
 }
+
+/* ── [FC7] floating flower tooltip ─────────────────────────────────────────────────
+   Lives beside the board (which clips its overflow), so it can't be cut
+   off. Tries above, below, the four diagonals, then the sides; keeps the
+   first spot that fits inside the board and covers the fewest of the cells
+   the flower is about (its row/column, or the twins and their corners). */
+const FC_TIP = {
+  moon: "Light it and it wilts. Keep it in the dark.",
+  sun: "Light its row and its column to open it.",
+  twin: "Light both twins with one lantern to open them."
+};
+let tipOpen = null;
+
+function fcTipKeep(k, kind) {
+  if (kind === "twin") {
+    const p = fcPairs.find(p => p.a === k || p.b === k);
+    return p ? [p.a, p.b, ...p.corners.map(x => x.join(","))] : [k];
+  }
+  const { hOf, vOf } = runs(level().grid);
+  return [...hOf[k], ...vOf[k]].map(([r, c]) => r + "," + c);
+}
+
+function fcShowTip(node, kind, via) {
+  const wrap = $("#boardwrap"), tip = $("#fc-tip"), k = node.dataset.k;
+  tip.textContent = FC_TIP[kind];
+  tip.classList.remove("on");
+  const b = wrap.getBoundingClientRect(), W = b.width, H = b.height;
+  const box = n => { const r = n.getBoundingClientRect();
+    return { l: r.left - b.left, t: r.top - b.top, r: r.right - b.left, b: r.bottom - b.top }; };
+  const c = box(node);
+  const keep = fcTipKeep(k, kind).map(j => box($(`#board [data-k="${j}"]`)));
+  const w = tip.offsetWidth, h = tip.offsetHeight, gap = 4;
+  const mx = (c.l + c.r) / 2, my = (c.t + c.b) / 2;
+  const cx = x => Math.max(0, Math.min(W - w, x));
+  const spots = [
+    [cx(mx - w / 2), c.t - h - gap], [cx(mx - w / 2), c.b + gap],
+    [c.r + gap, c.t - h - gap], [c.l - w - gap, c.t - h - gap],
+    [c.r + gap, c.b + gap], [c.l - w - gap, c.b + gap],
+    [c.r + gap, my - h / 2], [c.l - w - gap, my - h / 2]
+  ];
+  let best = null;
+  for (const [x, y] of spots) {
+    if (x < 0 || y < 0 || x + w > W || y + h > H) continue;
+    const cover = keep.reduce((s, q) => s +
+      Math.max(0, Math.min(x + w, q.r) - Math.max(x, q.l)) *
+      Math.max(0, Math.min(y + h, q.b) - Math.max(y, q.t)), 0);
+    if (!best || cover < best.cover) best = { x, y, cover };
+    if (cover === 0) break;
+  }
+  if (!best) best = { x: spots[0][0], y: spots[0][1] };   // tiny board: sit above it
+  tip.style.left = best.x + "px";
+  tip.style.top = best.y + "px";
+  tip.classList.add("on");
+  tipOpen = { k, kind, via };
+}
+function fcHideTip() {
+  $("#fc-tip").classList.remove("on");
+  tipOpen = null;
+}
+addEventListener("resize", () => { if (tipOpen) clearFlowerHints(); });
 
 /* Get the centre of a cell relative to the board's content box */
 function cellCentre(board, r, c) {
@@ -1146,13 +1217,23 @@ $("#board").addEventListener("click", e => {
   /* Flower tap → toggle tooltip instead of placing lantern */
   const kind = kindOf(gv);
   if (kind === "moon" || kind === "sun" || kind === "twin") {
+    if (FLOWER_CLARITY) {                                // [FC7] floating tooltip
+      const wasOn = tipOpen && tipOpen.k === k;
+      clearFlowerHints();
+      if (!wasOn) {
+        if (kind === "sun") drawSunHint(r, c);
+        fcShowTip(node, kind, "tap");
+        log("flower_tip", { flower: kind, via: "tap" });
+      }
+      return;
+    }
     const wasOn = node.classList.contains("tip-on");
     /* close any other open tips + overlays first */
     clearFlowerHints();
     if (!wasOn) {
       node.classList.add("tip-on");
       if (kind === "sun") drawSunHint(r, c);
-      if (kind === "twin" && !FLOWER_CLARITY) drawTwinHint(r, c, gv);   // [FC2] link is always on
+      if (kind === "twin") drawTwinHint(r, c, gv);
       log("flower_tip", { flower: kind });
     }
     return;
@@ -1675,6 +1756,7 @@ function resetRound() {
   S.placed.clear(); S.history = []; S.stats = newStats(); prevIssues = {};
   S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
   clearTimeout(doneT); disarmClear();
+  if (FLOWER_CLARITY) fcHideTip();                     // [FC7]
   stopClock(); $("#timer").textContent = "00:00";
 }
 
