@@ -407,6 +407,18 @@ svg{display:block}
   border:1px solid var(--border);box-shadow:0 2px 8px oklch(0 0 0/.15);
   pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
 :root.fc .fc-tip.on{visibility:visible;opacity:1}
+
+/* [FC5] flower key */
+.fkey{display:flex;flex-wrap:wrap;justify-content:center;gap:.375rem;width:100%}
+.fkey__i{display:inline-flex;align-items:center;gap:.25rem;font-size:.8125rem;font-weight:700;
+  color:var(--muted-foreground);padding:.125rem .625rem .125rem .125rem;border-radius:999px;
+  border:1px solid var(--border);background:var(--background);transition:transform .1s}
+.fkey__i:active{transform:scale(.97)}
+.fkey__i:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring)}
+.fkey__spr{width:24px;height:24px;display:grid;place-items:center;image-rendering:pixelated}
+.fkey__spr .axis{display:none}
+:root.fc .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
+@keyframes spotIn{from{box-shadow:inset 0 0 0 10px transparent}}
 </style>
 </head>
 <body>
@@ -466,6 +478,7 @@ svg{display:block}
         <svg class="fc-links" id="fc-links" aria-hidden="true"></svg>
         <div class="fc-tip" id="fc-tip" role="status" aria-live="polite"></div>
       </div>
+      <div class="fkey" id="fkey" hidden></div>
       <div class="btnrow" id="actions">
         <button class="btn btn--board btn--boardPrimary" id="undoBtn" disabled>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -985,6 +998,41 @@ function fcDecorate(ev) {
     const A = ev.cells[p.a], B = ev.cells[p.b];
     if (!A.ok && A.lit !== B.lit) at(A.lit ? p.b : p.a).classList.add("twin-call");
   }
+  fcSpot();
+}
+
+/* ── [FC5] flower key — only the types in this puzzle; tap to spot them ──── */
+const FC_KEY = { moon: "Keep in the dark", sun: "Light row and column", twin: "Share one lantern" };
+let keyLevel = "", spot = null, spotT = null;
+function fcKey() {
+  const id = S.date + "|" + S.tier;
+  if (keyLevel === id) return;
+  keyLevel = id;
+  const kinds = new Set(level().grid.flat().map(kindOf));
+  const list = FLOWER_ORDER.filter(f => kinds.has(f));
+  const box = $("#fkey");
+  box.innerHTML = "";
+  box.hidden = !list.length;
+  for (const f of list) {
+    const b = el("button", "fkey__i", `<span class="fkey__spr">${FLOWERS[f].spr}</span>${FC_KEY[f]}`);
+    b.dataset.f = f;
+    b.setAttribute("aria-label", `${FLOWERS[f].name}: ${FC_KEY[f]}. Show on board.`);
+    box.appendChild(b);
+  }
+}
+$("#fkey").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]");
+  if (!b) return;
+  spot = b.dataset.f;
+  clearTimeout(spotT);
+  spotT = setTimeout(() => { spot = null; fcSpot(); }, 1600);
+  fcSpot();
+});
+function fcSpot() {
+  for (const node of $("#board").children) {
+    const k = node.dataset.k;
+    if (k) node.classList.toggle("fc-spot", spot !== null && lastEval.cells[k].kind === spot);
+  }
 }
 
 let lastEval = null;
@@ -1004,6 +1052,7 @@ function render() {
   if (oldHintOv) oldHintOv.remove();
 
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
+  if (FLOWER_CLARITY) fcKey();                         // [FC5]
   paintBoard(ev);
 
   $("#progress").textContent =
@@ -1799,6 +1848,7 @@ function resetRound() {
   S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
   clearTimeout(doneT); disarmClear();
   if (FLOWER_CLARITY) fcHideTip();                     // [FC7]
+  spot = null;                                         // [FC5]
   stopClock(); $("#timer").textContent = "00:00";
 }
 
