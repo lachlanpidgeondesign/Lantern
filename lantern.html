@@ -95,6 +95,12 @@ svg{display:block}
 
 .content{width:100%;max-width:25rem;margin-inline:auto;padding:1rem 1rem 5rem;
   display:flex;flex-direction:column;align-items:center;gap:.75rem}
+#hud{min-height:1.3em}
+/* desktop: larger board, capped so the whole play area fits the window height */
+@media (min-width:720px){
+  .content--play{max-width:clamp(25rem,100dvh - 13rem,38rem)}
+  .content--play .fkey__i{font-size:.875rem}
+}
 
 /* ── type ─────────────────────────────────────────────────────────────── */
 .display{font-family:var(--font-heading);font-weight:900;font-size:2.25rem;line-height:1.1;color:var(--_detail)}
@@ -447,14 +453,10 @@ svg{display:block}
           <button class="iconbtn" id="rulesBtn" aria-label="Rules">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 18h.01"/></svg>
           </button>
-          <button class="iconbtn" id="menuBtn" aria-label="Settings">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
-          </button>
         </div>
       </nav>
     </div>
-    <div class="content" style="gap:1rem;padding-top:1rem">
-      <p class="eyebrow" id="progress"></p>
+    <div class="content content--play" style="gap:1rem;padding-top:1rem">
       <p class="small muted" id="hud"></p>
       <div class="fkey" id="fkey" hidden></div>
       <div class="boardwrap" id="boardwrap">
@@ -473,7 +475,7 @@ svg{display:block}
         </button>
         <button class="btn btn--board btn--boardPrimary" id="hintBtn">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
-          Hint <span style="font-weight:500">+30s</span>
+          Hint
         </button>
       </div>
       <button class="btn btn--primary btn--block" id="continueBtn" style="max-width:18rem" hidden>Continue</button>
@@ -824,7 +826,7 @@ const ISSUE_TEXT = [
 ];
 function issueMessage(ev) {
   if (ev.win) return "Solved! Every square is lit.";
-  if (!ev.placed) return "Tap a square to place a lantern.";
+  if (!ev.placed) return "";
   for (const [k, f] of ISSUE_TEXT) if (ev.issues[k]) return f(ev.issues[k]);
   return "";
 }
@@ -1063,8 +1065,6 @@ function render() {
   fcKey();                                             // [FC5]
   paintBoard(ev, lastFail);
 
-  $("#progress").textContent =
-    `Puzzle ${ORDER.indexOf(S.tier) + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
   paintHud($("#hud"), ev);
   if (lastFail) $("#hud").textContent = lastFail.text;   // [FC6] neutral, not red
   fcFailPulse(fail);
@@ -1390,10 +1390,10 @@ $("#hintBtn").onclick = () => {
   $("#timer").textContent = mmss(S.seconds + S.penalty);
   if (remove) {
     flash(remove, "animate-shake");
-    toast("Removed a lantern that isn't in the solution · +30s");
+    toast("Removed a lantern that isn't in the solution");
   } else {
     flash(add, "animate-celebrate");
-    toast("Added a lantern · +30s");
+    toast("Added a lantern");
   }
 };
 
@@ -1786,7 +1786,6 @@ document.querySelectorAll("[data-go]").forEach(b =>
 /* sheet */
 const openSheet = () => { $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); };
 const closeSheet = () => { $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); };
-$("#menuBtn").onclick = openSheet;
 $("#scrim").onclick = () => { closeSheet(); closeRules(); };
 $("#r-howto").onclick = openHowTo;
 $("#r-archive").onclick = () => { buildArchive(); go("archive"); };
