@@ -342,6 +342,23 @@ svg{display:block}
   z-index:4;pointer-events:none;overflow:visible}
 .fc-tip{display:none}
 :root:not(.fc) .fc-links{display:none}
+
+/* [FC1] flower states — placeholder frames made from scale/opacity/filter.
+   Shape and opacity carry the state, colour only reinforces it:
+   unmet = small closed bud, half = part-open, ok = full size + glow,
+   bad = wilted (tilted, drooping) + dashed outline. */
+:root.fc .cell--flower .spr{transform-origin:50% 85%;transition:none}
+:root.fc .cell.fs-unmet .spr{transform:scale(.74);opacity:.55;filter:saturate(.3) brightness(.92)}
+:root.fc .cell.fs-half .spr{transform:scale(.88);opacity:.85;filter:saturate(.75)}
+:root.fc .cell.fs-ok .spr{transform:none;opacity:1;
+  filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(245,197,24,.6))}
+:root.fc .cell--twin.fs-ok .spr{filter:saturate(1.2) brightness(1.08) drop-shadow(0 0 3px rgba(240,150,200,.75))}
+:root.fc .cell--moon.fs-ok .spr{filter:drop-shadow(0 0 3px rgba(148,184,224,.8))}
+:root.fc .cell.fs-bad .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.9;
+  filter:sepia(.5) hue-rotate(-35deg) saturate(1.8) brightness(.85)}
+:root.fc .cell.fs-bad{outline:2px dashed var(--destructive);outline-offset:-4px}
+:root.fc .cell.fs-change .spr{animation:fsIn .2s ease-out}
+@keyframes fsIn{from{transform:scale(.7);opacity:.4}}
 </style>
 </head>
 <body>
@@ -740,6 +757,12 @@ function evaluate(g = level().grid, placed = S.placed) {
     cells[k] = o;
   }
 
+  /* [FC1] presentation only — twins both lit, but by different lanterns. */
+  for (const id in pairs) if (pairs[id].length === 2) {
+    const [a, b] = pairs[id].map(k => cells[k]);
+    a.split = b.split = a.lit && b.lit && !shared[id];
+  }
+
   const clueStates = Object.values(clue).map(c => c.state);
   const cluesOk = clueStates.every(s => s === "ok");
   const flowersOk = Object.values(cells).every(o =>
@@ -787,6 +810,8 @@ const FLY_SPR = '<svg class="fly-spr spr" viewBox="0 0 16 16" shape-rendering="c
 const TWIN_SPR = '<svg class="spr" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="10" width="2" height="4" fill="#5a9a6e"/><rect x="4" y="9" width="3" height="2" fill="#5a9a6e"/><rect x="9" y="9" width="3" height="2" fill="#5a9a6e"/><rect x="4" y="3" width="3" height="2" fill="#f19bce"/><rect x="2" y="5" width="6" height="3" fill="#f19bce"/><rect x="4" y="8" width="3" height="1" fill="#f19bce"/><rect x="3" y="5" width="2" height="1" fill="#ffcfe8"/><rect x="4" y="5" width="2" height="2" fill="#ffd76a"/><rect x="9" y="3" width="3" height="2" fill="#f19bce"/><rect x="8" y="5" width="6" height="3" fill="#f19bce"/><rect x="9" y="8" width="3" height="1" fill="#f19bce"/><rect x="12" y="5" width="2" height="1" fill="#ffcfe8"/><rect x="10" y="5" width="2" height="2" fill="#ffd76a"/></svg>';
 
 function paintCell(node, o, v) {
+  const prevFs = node.dataset.fs;                        // [FC1]
+  delete node.dataset.fs;
   node.className = "cell";
   node.innerHTML = "";
   if (o.kind === "hedge") {
@@ -822,13 +847,39 @@ function paintCell(node, o, v) {
       '<span class="flower-tip">One lantern lights both</span>';
   }
 
+  /* [FC1] unmet / half / ok / bad, from the same evaluate() result. */
+  if (FLOWER_CLARITY && node.classList.contains("cell--flower")) {
+    const fs = fcFlowerState(o);
+    node.classList.add("fs-" + fs);
+    if (prevFs && prevFs !== fs && !paintQuiet) node.classList.add("fs-change");
+    node.dataset.fs = fs;
+  }
+
   if (o.lantern) node.insertAdjacentHTML("beforeend", FLY_SPR);
+}
+
+/* [FC1] Moonflowers start satisfied, so they only have ok/bad. Sunflowers
+   can't break mid-game, only be unfinished (bad comes from FC6 on a full
+   board). Twins lit by two different lanterns count as bad. */
+let paintQuiet = false;
+function fcFlowerState(o) {
+  if (o.kind === "moon") return o.ok ? "ok" : "bad";
+  if (o.kind === "sun") return o.ok ? "ok" : o.half ? "half" : "unmet";
+  return o.ok ? "ok" : o.split ? "bad" : o.lit ? "half" : "unmet";
+}
+
+function paintBoard(ev) {
+  const g = level().grid;
+  for (const node of $("#board").children) {
+    if (!node.dataset.k) continue;
+    const [r, c] = node.dataset.k.split(",").map(Number);
+    paintCell(node, ev.cells[node.dataset.k], g[r][c]);
+  }
 }
 
 let lastEval = null;
 function render() {
   const ev = evaluate(); lastEval = ev;
-  const g = level().grid;
   const board = $("#board");
   board.style.gridTemplateColumns = `repeat(${ev.C},1fr)`;
   if (board.childElementCount !== ev.R * ev.C) {
@@ -842,11 +893,7 @@ function render() {
   const oldHintOv = board.querySelector(".hint-overlay");
   if (oldHintOv) oldHintOv.remove();
 
-  for (const node of board.children) {
-    if (!node.dataset.k) continue;
-    const [r, c] = node.dataset.k.split(",").map(Number);
-    paintCell(node, ev.cells[node.dataset.k], g[r][c]);
-  }
+  paintBoard(ev);
 
   $("#progress").textContent =
     `Puzzle ${ORDER.indexOf(S.tier) + 1} of ${ORDER.length} · ${SIZE[S.tier]}`;
