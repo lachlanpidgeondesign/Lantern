@@ -157,7 +157,7 @@ svg{display:block}
 .cell{aspect-ratio:1;background:var(--background);display:grid;place-items:center;
   position:relative;transition:background-color .15s;image-rendering:pixelated}
 .cell--lit{background:var(--lit)}
-.cell--bad{background:color-mix(in oklch,var(--destructive) 18%,var(--background))}
+.cell--bad{background:color-mix(in oklch,var(--foreground) 12%,var(--background))}
 .spr{width:100%;height:100%;display:block;image-rendering:pixelated}
 
 /* pixel art cell types */
@@ -252,7 +252,7 @@ svg{display:block}
 .rulechip{flex:0 0 42px;height:42px;border-radius:8px;background:var(--background);
   border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;image-rendering:pixelated}
 .rulechip .spr{width:100%;height:100%}
-.rulechip--bad{background:color-mix(in oklch,var(--destructive) 18%,var(--background))}
+.rulechip--bad{background:color-mix(in oklch,var(--foreground) 12%,var(--background))}
 .rulechip--lg{flex:none;width:64px;height:64px}
 .hud--bad{color:var(--destructive)}
 @media (max-width:400px){.btn--board svg{display:none}}
