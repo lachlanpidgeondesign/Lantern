@@ -1190,7 +1190,13 @@ function fcHideTip() {
   $("#fc-tip").classList.remove("on");
   tipOpen = null;
 }
-addEventListener("resize", () => { if (tipOpen) clearFlowerHints(); });
+/* close on a real layout change only; mobile URL bars fire height-only resizes */
+let tipW = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === tipW) return;
+  tipW = innerWidth;
+  if (tipOpen) clearFlowerHints();
+});
 
 /* Get the centre of a cell relative to the board's content box */
 function cellCentre(board, r, c) {
