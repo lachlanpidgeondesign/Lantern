@@ -359,6 +359,36 @@ svg{display:block}
 :root.fc .cell.fs-bad{outline:2px dashed var(--destructive);outline-offset:-4px}
 :root.fc .cell.fs-change .spr{animation:fsIn .2s ease-out}
 @keyframes fsIn{from{transform:scale(.7);opacity:.4}}
+
+/* [FC2] twin link: faint dashes at rest; glows and marks the shared-lantern
+   corners once a twin is lit; turns solid when satisfied; long red dashes
+   when the twins are split across two lanterns. */
+.fc-links polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fc-links .ln{stroke:#d877b0;stroke-width:.05;stroke-dasharray:.12 .1;opacity:.45;
+  transition:opacity .2s,stroke-width .2s}
+.fc-links .gl{stroke:#f19bce;stroke-width:.22;opacity:0;transition:opacity .2s}
+.fc-links .cn{fill:none;stroke:#d877b0;stroke-width:.05;stroke-dasharray:.12 .1;
+  opacity:0;transition:opacity .2s}
+.fc-links [data-s="lit"] .ln{opacity:1;stroke-width:.08}
+.fc-links [data-s="lit"] .gl{opacity:.35}
+.fc-links [data-s="lit"] .cn,.fc-links [data-s="bad"] .cn{opacity:1}
+.fc-links [data-s="ok"] .ln{stroke-dasharray:none;opacity:.9;stroke-width:.07}
+.fc-links [data-s="ok"] .gl{opacity:.3}
+.fc-links [data-s="bad"] .ln{stroke:var(--destructive);stroke-dasharray:.3 .12;opacity:.9}
+:root.fc .cell.twin-call{outline:2px dashed #d877b0;outline-offset:-4px}
+
+/* [FC2] sunflower: its cross is dashed until that direction is lit, then solid */
+:root.fc .cell--sun .axis.h{height:10%;
+  background:repeating-linear-gradient(90deg,rgba(190,150,20,.55) 0 3px,transparent 3px 6px)}
+:root.fc .cell--sun .axis.v{width:10%;
+  background:repeating-linear-gradient(180deg,rgba(190,150,20,.55) 0 3px,transparent 3px 6px)}
+:root.fc .cell--sun.sun-row-lit .axis.h,
+:root.fc .cell--sun.sun-col-lit .axis.v{background:rgba(245,197,24,.8)}
+
+/* [FC2] moonflower: crescent badge, and its square sits in a little shade */
+.moonbadge{position:absolute;top:5%;right:5%;width:28%;height:28%;fill:#5b7fb8;opacity:.9}
+:root.dark .moonbadge{fill:#a9c2ec}
+:root.fc .cell--moon:not(.cell--lit){background:color-mix(in oklch,var(--foreground) 6%,var(--background))}
 </style>
 </head>
 <body>
@@ -853,6 +883,7 @@ function paintCell(node, o, v) {
     node.classList.add("fs-" + fs);
     if (prevFs && prevFs !== fs && !paintQuiet) node.classList.add("fs-change");
     node.dataset.fs = fs;
+    if (o.kind === "moon") node.insertAdjacentHTML("beforeend", MOON_BADGE);   // [FC2]
   }
 
   if (o.lantern) node.insertAdjacentHTML("beforeend", FLY_SPR);
@@ -874,6 +905,66 @@ function paintBoard(ev) {
     if (!node.dataset.k) continue;
     const [r, c] = node.dataset.k.split(",").map(Number);
     paintCell(node, ev.cells[node.dataset.k], g[r][c]);
+  }
+  if (FLOWER_CLARITY) fcDecorate(ev);
+}
+
+/* [FC2] Moonflower cue: a pixel crescent, i.e. "this one belongs to the dark". */
+const MOON_BADGE = '<svg class="moonbadge" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="3" height="1"/><rect x="2" y="1" width="2" height="1"/><rect x="1" y="2" width="2" height="4"/><rect x="2" y="6" width="2" height="1"/><rect x="3" y="7" width="3" height="1"/></svg>';
+
+/* [FC2] Twin pairs plus the cells where one shared lantern could stand:
+   the two rectangle corners, if they're open path that sees both twins. */
+function twinPairs(g) {
+  const by = {};
+  g.forEach((row, r) => row.forEach((v, c) => {
+    if (kindOf(v) === "twin") (by[v] = by[v] || []).push([r, c]);
+  }));
+  const { hOf, vOf } = runs(g);
+  const sees = k => new Set([...hOf[k], ...vOf[k]].map(([r, c]) => r + "," + c));
+  return Object.values(by).filter(p => p.length === 2).map(([A, B]) => {
+    const a = A.join(","), b = B.join(","), sa = sees(a), sb = sees(b);
+    const corners = [[A[0], B[1]], [B[0], A[1]]].filter(([r, c]) =>
+      kindOf(g[r][c]) === "path" && sa.has(r + "," + c) && sb.has(r + "," + c));
+    return { A, B, a, b, corners };
+  });
+}
+
+/* [FC2] Always-on dashed link between twins, routed through the valid
+   corners. Built once per level so state changes can transition. */
+let fcPairs = [], linkLevel = "";
+function fcLinks(ev) {
+  const svg = $("#fc-links"), g = level().grid, id = S.date + "|" + S.tier;
+  if (linkLevel !== id) {
+    linkLevel = id;
+    fcPairs = twinPairs(g);
+    const pt = ([r, c]) => `${c + .5},${r + .5}`;
+    svg.setAttribute("viewBox", `0 0 ${g[0].length} ${g.length}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.innerHTML = fcPairs.map(p => {
+      const routes = p.corners.length ? p.corners.map(cn => [p.A, cn, p.B]) : [[p.A, p.B]];
+      const lines = routes.map(rt => rt.map(pt).join(" "));
+      return `<g data-keys="${p.a} ${p.b}" data-s="idle">` +
+        lines.map(l => `<polyline class="gl" points="${l}"/>`).join("") +
+        lines.map(l => `<polyline class="ln" points="${l}"/>`).join("") +
+        p.corners.map(([r, c]) =>
+          `<rect class="cn" x="${c + .1}" y="${r + .1}" width=".8" height=".8" rx=".1"/>`).join("") +
+        "</g>";
+    }).join("");
+  }
+  for (const grp of svg.querySelectorAll("[data-keys]")) {
+    const [a, b] = grp.dataset.keys.split(" ").map(k => ev.cells[k]);
+    grp.dataset.s = a.ok ? "ok" : a.split ? "bad" : (a.lit || b.lit) ? "lit" : "idle";
+  }
+}
+
+/* [FC*] Board decorations layered on top of paintCell. */
+function fcDecorate(ev) {
+  fcLinks(ev);
+  const at = k => document.querySelector(`#board [data-k="${k}"]`);
+  /* [FC2] one twin lit, the other not yet: call out the partner. */
+  for (const p of fcPairs) {
+    const A = ev.cells[p.a], B = ev.cells[p.b];
+    if (!A.ok && A.lit !== B.lit) at(A.lit ? p.b : p.a).classList.add("twin-call");
   }
 }
 
@@ -1051,7 +1142,7 @@ $("#board").addEventListener("click", e => {
     if (!wasOn) {
       node.classList.add("tip-on");
       if (kind === "sun") drawSunHint(r, c);
-      if (kind === "twin") drawTwinHint(r, c, gv);
+      if (kind === "twin" && !FLOWER_CLARITY) drawTwinHint(r, c, gv);   // [FC2] link is always on
       log("flower_tip", { flower: kind });
     }
     return;
