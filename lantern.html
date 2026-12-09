@@ -411,9 +411,8 @@ svg{display:block}
 .fkey__spr .spr{transform-origin:50% 85%;transition:transform .2s,filter .2s,opacity .2s}
 /* a flower rule is broken on the board: its key entry wilts and turns red too,
    easing in rather than flashing */
-.fkey__i{outline:1.5px dashed transparent;outline-offset:-2px;
-  transition:background-color .15s,color .35s,outline-color .35s}
-.fkey__i--bad{color:var(--problem);outline-color:var(--problem)}
+.fkey__i{transition:background-color .15s,color .35s}
+.fkey__i--bad{color:var(--problem)}
 .fkey__i--bad .fkey__spr .spr{transform:rotate(16deg) translateY(6%) scale(.9);opacity:.8;
   filter:grayscale(.85) brightness(.85)}
 .cell.fc-spot{box-shadow:inset 0 0 0 3px var(--_detail);animation:spotIn .25s ease-out}
