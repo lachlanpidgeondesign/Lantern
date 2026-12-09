@@ -199,8 +199,21 @@ svg{display:block}
 .twinid{position:absolute;right:3px;bottom:1px;font-size:.5625rem;font-weight:700;
   color:var(--muted-foreground)}
 
-/* board-level overlays */
+.cell--flower{cursor:pointer}
+
+/* board-level hint overlays */
 .board{position:relative}
+.hint-overlay{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:visible}
+.hint-line{position:absolute;pointer-events:none}
+/* sunflower lines grow outward */
+.hint-line--h{height:2px;transform:translateY(-50%);
+  background:repeating-linear-gradient(90deg,var(--glow) 0 4px,transparent 4px 7px);
+  animation:hGrow var(--dur,.3s) ease-out forwards}
+.hint-line--v{width:2px;transform:translateX(-50%);
+  background:repeating-linear-gradient(180deg,var(--glow) 0 4px,transparent 4px 7px);
+  animation:vGrow var(--dur,.3s) ease-out forwards}
+@keyframes hGrow{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes vGrow{from{clip-path:inset(50% 0 50% 0)}to{clip-path:inset(0 0 0 0)}}
 
 /* pixel lantern */
 .cell .fly-spr{position:absolute;width:72%;height:72%;z-index:3;
@@ -1084,6 +1097,10 @@ function render() {
       board.appendChild(node);
     }
   }
+  /* clear any hint overlays before painting */
+  const oldHintOv = board.querySelector(".hint-overlay");
+  if (oldHintOv) oldHintOv.remove();
+
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
   fcKey();                                             // [FC5]
   paintBoard(ev, lastFail);
@@ -1106,6 +1123,71 @@ function render() {
 let prevIssues = {};
 
 /* ════════════════════════════════════════════════════════════════════════
+   FLOWER HINT OVERLAYS — lines drawn on the board across grid cells
+   ════════════════════════════════════════════════════════════════════════ */
+let hintK = null;
+function clearFlowerHints() {
+  const old = document.querySelector("#board .hint-overlay");
+  if (old) old.remove();
+  hintK = null;
+}
+
+/* Get the centre of a cell relative to the board's content box */
+function cellCentre(board, r, c) {
+  const cell = board.querySelector(`[data-k="${r},${c}"]`);
+  if (!cell) return null;
+  const bRect = board.getBoundingClientRect();
+  const cRect = cell.getBoundingClientRect();
+  return {
+    x: cRect.left + cRect.width / 2 - bRect.left,
+    y: cRect.top + cRect.height / 2 - bRect.top,
+    w: cRect.width, h: cRect.height,
+    l: cRect.left - bRect.left, t: cRect.top - bRect.top
+  };
+}
+
+function drawSunHint(sr, sc) {
+  const board = $("#board");
+  const g = level().grid, R = g.length, C = g[0].length;
+  const overlay = el("div", "hint-overlay");
+  board.appendChild(overlay);
+  const centre = cellCentre(board, sr, sc);
+  if (!centre) return;
+
+  /* Horizontal run */
+  let hStart = sc, hEnd = sc;
+  for (let c = sc - 1; c >= 0 && !isHedge(g[sr][c]); c--) hStart = c;
+  for (let c = sc + 1; c < C && !isHedge(g[sr][c]); c++) hEnd = c;
+  const left = cellCentre(board, sr, hStart);
+  const right = cellCentre(board, sr, hEnd);
+  if (left && right) {
+    const line = el("div", "hint-line hint-line--h");
+    line.style.left = left.l + "px";
+    line.style.width = (right.l + right.w - left.l) + "px";
+    line.style.top = centre.y + "px";
+    const hLen = right.l + right.w - left.l;
+    line.style.setProperty("--dur", Math.min(0.15 + hLen / 800, 0.5) + "s");
+    overlay.appendChild(line);
+  }
+
+  /* Vertical run */
+  let vStart = sr, vEnd = sr;
+  for (let r = sr - 1; r >= 0 && !isHedge(g[r][sc]); r--) vStart = r;
+  for (let r = sr + 1; r < R && !isHedge(g[r][sc]); r++) vEnd = r;
+  const top = cellCentre(board, vStart, sc);
+  const bot = cellCentre(board, vEnd, sc);
+  if (top && bot) {
+    const line = el("div", "hint-line hint-line--v");
+    line.style.top = top.t + "px";
+    line.style.height = (bot.t + bot.h - top.t) + "px";
+    line.style.left = centre.x + "px";
+    const vLen = bot.t + bot.h - top.t;
+    line.style.setProperty("--dur", Math.min(0.15 + vLen / 800, 0.5) + "s");
+    overlay.appendChild(line);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
    INTERACTION — tap toggles lantern on/off
    ════════════════════════════════════════════════════════════════════════ */
 $("#board").addEventListener("click", e => {
@@ -1114,13 +1196,29 @@ $("#board").addEventListener("click", e => {
   if (!node || S.won) return;
   const k = node.dataset.k;
   const [r, c] = k.split(",").map(Number);
-  if (kindOf(level().grid[r][c]) !== "path") return;   // hedges, stones and flowers can't hold a lantern
+  const gv = level().grid[r][c];
+  if (isHedge(gv)) return;
+
+  /* Flower tap: a sunflower toggles its row/column lines; never places a lantern */
+  const kind = kindOf(gv);
+  if (kind === "moon" || kind === "sun" || kind === "twin") {
+    const wasOn = hintK === k && !!document.querySelector("#board .hint-overlay");
+    clearFlowerHints();
+    if (!wasOn) {
+      if (kind === "sun") { drawSunHint(r, c); hintK = k; }
+      log("flower_tip", { flower: kind, via: "tap" });
+    }
+    return;
+  }
 
   snapshot();
   const cur = S.placed.get(k);
   if (!cur) S.placed.set(k, "lantern");
   else S.placed.delete(k);
   S.stats.moves++;
+
+  /* close any open flower hints */
+  clearFlowerHints();
 
   if (!S.running) startClock();
   render();
@@ -1214,6 +1312,7 @@ $("#undoBtn").onclick = () => {
   if (!S.history.length || S.won) return;
   S.placed = new Map(S.history.pop().map(k => [k, "lantern"]));
   S.stats.undos++;
+  clearFlowerHints();
   render();
 };
 
@@ -1234,6 +1333,7 @@ $("#clearBtn").onclick = () => {
   snapshot();
   S.placed.clear();
   S.stats.clears++;
+  clearFlowerHints();
   render();
 };
 
@@ -1254,6 +1354,7 @@ $("#hintBtn").onclick = () => {
   const near = flowersNear(remove || add);             // [FC8]
   if (near.adj.length || near.line.length)
     log("hint_flower", { action: remove ? "remove" : "add", ...near });
+  clearFlowerHints();
   if (!S.running) startClock();
   render();
   $("#timer").textContent = mmss(S.seconds + S.penalty);
@@ -1648,6 +1749,7 @@ function resetRound() {
   S.placed.clear(); S.history = []; S.stats = newStats(); prevIssues = {};
   S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
   clearTimeout(doneT); disarmClear();
+  hintK = null;
   spot = null;                                         // [FC5]
   failSig = "";                                        // [FC6]
   stopClock(); $("#timer").textContent = "00:00";
