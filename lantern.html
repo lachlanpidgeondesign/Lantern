@@ -199,21 +199,8 @@ svg{display:block}
 .twinid{position:absolute;right:3px;bottom:1px;font-size:.5625rem;font-weight:700;
   color:var(--muted-foreground)}
 
-.cell--flower{cursor:pointer}
-
-/* board-level hint overlays */
+/* board-level overlays */
 .board{position:relative}
-.hint-overlay{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:visible}
-.hint-line{position:absolute;pointer-events:none}
-/* sunflower lines grow outward */
-.hint-line--h{height:2px;transform:translateY(-50%);
-  background:repeating-linear-gradient(90deg,var(--glow) 0 4px,transparent 4px 7px);
-  animation:hGrow var(--dur,.3s) ease-out forwards}
-.hint-line--v{width:2px;transform:translateX(-50%);
-  background:repeating-linear-gradient(180deg,var(--glow) 0 4px,transparent 4px 7px);
-  animation:vGrow var(--dur,.3s) ease-out forwards}
-@keyframes hGrow{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}
-@keyframes vGrow{from{clip-path:inset(50% 0 50% 0)}to{clip-path:inset(0 0 0 0)}}
 
 /* pixel lantern */
 .cell .fly-spr{position:absolute;width:72%;height:72%;z-index:3;
@@ -387,15 +374,6 @@ svg{display:block}
   background-size:6px 6px}
 .pv-at .fly-spr{opacity:.5;animation:none}
 
-/* [FC7] floating flower tooltip */
-.fc-tip{position:absolute;left:0;top:0;z-index:20;
-  width:max-content;max-width:min(13rem,80%);text-align:left;
-  font-family:var(--font-heading);font-weight:700;font-size:.75rem;line-height:1.3;
-  padding:4px 8px 5px;border-radius:6px;color:var(--foreground);background:var(--popover);
-  border:1px solid var(--border);box-shadow:0 2px 8px oklch(0 0 0/.15);
-  pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
-.fc-tip.on{visibility:visible;opacity:1}
-
 /* [FC5] flower key — one quiet strip above the board, icon + two-line rule
    per flower (laid out like Netflix Starstruck's rule bar, minus the close) */
 .fkey{display:flex;width:100%;padding:.375rem;gap:.25rem;border-radius:var(--radius);
@@ -477,7 +455,6 @@ svg{display:block}
       <div class="boardwrap" id="boardwrap">
         <div class="board" id="board"></div>
         <svg class="fc-links" id="fc-links" aria-hidden="true"></svg>
-        <div class="fc-tip" id="fc-tip" role="status" aria-live="polite"></div>
       </div>
       <p class="hud" id="hud" role="status" aria-live="polite"></p>
       <div class="btnrow" id="actions">
@@ -1107,10 +1084,6 @@ function render() {
       board.appendChild(node);
     }
   }
-  /* clear any hint overlays before painting */
-  const oldHintOv = board.querySelector(".hint-overlay");
-  if (oldHintOv) oldHintOv.remove();
-
   pvKey = null; board.classList.remove("pv-on");       // [FC3]
   fcKey();                                             // [FC5]
   paintBoard(ev, lastFail);
@@ -1133,136 +1106,6 @@ function render() {
 let prevIssues = {};
 
 /* ════════════════════════════════════════════════════════════════════════
-   FLOWER HINT OVERLAYS — lines drawn on the board across grid cells
-   ════════════════════════════════════════════════════════════════════════ */
-function clearFlowerHints() {
-  const old = document.querySelector(".hint-overlay");
-  if (old) old.remove();
-  fcHideTip();
-}
-
-/* ── [FC7] floating flower tooltip ─────────────────────────────────────────────────
-   Lives beside the board (which clips its overflow), so it can't be cut
-   off. Tries above, below, the four diagonals, then the sides; keeps the
-   first spot that fits inside the board and covers the fewest of the cells
-   the flower is about (its row/column, or the twins and their corners). */
-const FC_TIP = {
-  moon: "Light it and it wilts. Keep it in the dark.",
-  sun: "Light its row and its column to open it.",
-  twin: "Light both twins with one lantern to open them."
-};
-let tipOpen = null;
-
-function fcTipKeep(k, kind) {
-  if (kind === "twin") {
-    const p = fcPairs.find(p => p.a === k || p.b === k);
-    return p ? [p.a, p.b, ...p.corners.map(x => x.join(","))] : [k];
-  }
-  const { hOf, vOf } = runs(level().grid);
-  return [...hOf[k], ...vOf[k]].map(([r, c]) => r + "," + c);
-}
-
-function fcShowTip(node, kind, via) {
-  const wrap = $("#boardwrap"), tip = $("#fc-tip"), k = node.dataset.k;
-  tip.textContent = FC_TIP[kind];
-  tip.classList.remove("on");
-  const b = wrap.getBoundingClientRect(), W = b.width, H = b.height;
-  const box = n => { const r = n.getBoundingClientRect();
-    return { l: r.left - b.left, t: r.top - b.top, r: r.right - b.left, b: r.bottom - b.top }; };
-  const c = box(node);
-  const keep = fcTipKeep(k, kind).map(j => box($(`#board [data-k="${j}"]`)));
-  const w = tip.offsetWidth, h = tip.offsetHeight, gap = 4;
-  const mx = (c.l + c.r) / 2, my = (c.t + c.b) / 2;
-  const cx = x => Math.max(0, Math.min(W - w, x));
-  const spots = [
-    [cx(mx - w / 2), c.t - h - gap], [cx(mx - w / 2), c.b + gap],
-    [c.r + gap, c.t - h - gap], [c.l - w - gap, c.t - h - gap],
-    [c.r + gap, c.b + gap], [c.l - w - gap, c.b + gap],
-    [c.r + gap, my - h / 2], [c.l - w - gap, my - h / 2]
-  ];
-  let best = null;
-  for (const [x, y] of spots) {
-    if (x < 0 || y < 0 || x + w > W || y + h > H) continue;
-    const cover = keep.reduce((s, q) => s +
-      Math.max(0, Math.min(x + w, q.r) - Math.max(x, q.l)) *
-      Math.max(0, Math.min(y + h, q.b) - Math.max(y, q.t)), 0);
-    if (!best || cover < best.cover) best = { x, y, cover };
-    if (cover === 0) break;
-  }
-  if (!best) best = { x: spots[0][0], y: spots[0][1] };   // tiny board: sit above it
-  tip.style.left = best.x + "px";
-  tip.style.top = best.y + "px";
-  tip.classList.add("on");
-  tipOpen = { k, kind, via };
-}
-function fcHideTip() {
-  $("#fc-tip").classList.remove("on");
-  tipOpen = null;
-}
-/* close on a real layout change only; mobile URL bars fire height-only resizes */
-let tipW = innerWidth;
-addEventListener("resize", () => {
-  if (innerWidth === tipW) return;
-  tipW = innerWidth;
-  if (tipOpen) clearFlowerHints();
-});
-
-/* Get the centre of a cell relative to the board's content box */
-function cellCentre(board, r, c) {
-  const cell = board.querySelector(`[data-k="${r},${c}"]`);
-  if (!cell) return null;
-  const bRect = board.getBoundingClientRect();
-  const cRect = cell.getBoundingClientRect();
-  return {
-    x: cRect.left + cRect.width / 2 - bRect.left,
-    y: cRect.top + cRect.height / 2 - bRect.top,
-    w: cRect.width, h: cRect.height,
-    l: cRect.left - bRect.left, t: cRect.top - bRect.top
-  };
-}
-
-function drawSunHint(sr, sc) {
-  const board = $("#board");
-  const g = level().grid, R = g.length, C = g[0].length;
-  const overlay = el("div", "hint-overlay");
-  board.appendChild(overlay);
-  const centre = cellCentre(board, sr, sc);
-  if (!centre) return;
-
-  /* Horizontal run */
-  let hStart = sc, hEnd = sc;
-  for (let c = sc - 1; c >= 0 && !isHedge(g[sr][c]); c--) hStart = c;
-  for (let c = sc + 1; c < C && !isHedge(g[sr][c]); c++) hEnd = c;
-  const left = cellCentre(board, sr, hStart);
-  const right = cellCentre(board, sr, hEnd);
-  if (left && right) {
-    const line = el("div", "hint-line hint-line--h");
-    line.style.left = left.l + "px";
-    line.style.width = (right.l + right.w - left.l) + "px";
-    line.style.top = centre.y + "px";
-    const hLen = right.l + right.w - left.l;
-    line.style.setProperty("--dur", Math.min(0.15 + hLen / 800, 0.5) + "s");
-    overlay.appendChild(line);
-  }
-
-  /* Vertical run */
-  let vStart = sr, vEnd = sr;
-  for (let r = sr - 1; r >= 0 && !isHedge(g[r][sc]); r--) vStart = r;
-  for (let r = sr + 1; r < R && !isHedge(g[r][sc]); r++) vEnd = r;
-  const top = cellCentre(board, vStart, sc);
-  const bot = cellCentre(board, vEnd, sc);
-  if (top && bot) {
-    const line = el("div", "hint-line hint-line--v");
-    line.style.top = top.t + "px";
-    line.style.height = (bot.t + bot.h - top.t) + "px";
-    line.style.left = centre.x + "px";
-    const vLen = bot.t + bot.h - top.t;
-    line.style.setProperty("--dur", Math.min(0.15 + vLen / 800, 0.5) + "s");
-    overlay.appendChild(line);
-  }
-}
-
-/* ════════════════════════════════════════════════════════════════════════
    INTERACTION — tap toggles lantern on/off
    ════════════════════════════════════════════════════════════════════════ */
 $("#board").addEventListener("click", e => {
@@ -1271,31 +1114,13 @@ $("#board").addEventListener("click", e => {
   if (!node || S.won) return;
   const k = node.dataset.k;
   const [r, c] = k.split(",").map(Number);
-  const gv = level().grid[r][c];
-  if (isHedge(gv)) return;
-
-  /* Flower tap → toggle tooltip instead of placing lantern */
-  const kind = kindOf(gv);
-  if (kind === "moon" || kind === "sun" || kind === "twin") {
-    const wasOn = tipOpen && tipOpen.k === k;            // [FC7] floating tooltip
-    clearFlowerHints();
-    if (!wasOn) {
-      if (kind === "sun") drawSunHint(r, c);
-      fcShowTip(node, kind, "tap");
-      markTipSeen(kind);                                 // [FC4]
-      log("flower_tip", { flower: kind, via: "tap" });
-    }
-    return;
-  }
+  if (kindOf(level().grid[r][c]) !== "path") return;   // hedges, stones and flowers can't hold a lantern
 
   snapshot();
   const cur = S.placed.get(k);
   if (!cur) S.placed.set(k, "lantern");
   else S.placed.delete(k);
   S.stats.moves++;
-
-  /* close any open flower tips */
-  clearFlowerHints();
 
   if (!S.running) startClock();
   render();
@@ -1338,7 +1163,7 @@ function showPreview(k, input) {
 
   /* [FC8] which flower types this preview would change */
   const flowers = [...new Set(Object.keys(ev.cells)
-    .filter(j => FC_TIP[ev.cells[j].kind] &&
+    .filter(j => FC_KEY[ev.cells[j].kind] &&
       fcFlowerState(ev.cells[j]) !== fcFlowerState(lastEval.cells[j]))
     .map(j => ev.cells[j].kind))];
   log("preview", { input, flowers });
@@ -1389,7 +1214,6 @@ $("#undoBtn").onclick = () => {
   if (!S.history.length || S.won) return;
   S.placed = new Map(S.history.pop().map(k => [k, "lantern"]));
   S.stats.undos++;
-  clearFlowerHints();
   render();
 };
 
@@ -1410,7 +1234,6 @@ $("#clearBtn").onclick = () => {
   snapshot();
   S.placed.clear();
   S.stats.clears++;
-  clearFlowerHints();
   render();
 };
 
@@ -1431,7 +1254,6 @@ $("#hintBtn").onclick = () => {
   const near = flowersNear(remove || add);             // [FC8]
   if (near.adj.length || near.line.length)
     log("hint_flower", { action: remove ? "remove" : "add", ...near });
-  clearFlowerHints();
   if (!S.running) startClock();
   render();
   $("#timer").textContent = mmss(S.seconds + S.penalty);
@@ -1449,12 +1271,12 @@ function flowersNear(k) {
   const adj = new Set(), line = new Set();
   for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
     const f = kindOf((g[r + dr] || [])[c + dc]);
-    if (FC_TIP[f]) adj.add(f);
+    if (FC_KEY[f]) adj.add(f);
   }
   const { hOf, vOf } = runs(g);
   for (const [rr, cc] of [...hOf[k], ...vOf[k]]) {
     const f = kindOf(g[rr][cc]);
-    if (FC_TIP[f]) line.add(f);
+    if (FC_KEY[f]) line.add(f);
   }
   return { adj: [...adj], line: [...line] };
 }
@@ -1698,7 +1520,6 @@ function nextIntro() {
   const f = introQueue.shift();
   if (!f) {
     $("#intro").classList.remove("on");
-    clearTimeout(autoTipT); autoTipT = setTimeout(fcAutoTips, 300);   // [FC4]
     return;
   }
   S.seenFlowers.add(f);
@@ -1720,41 +1541,13 @@ function nextIntro() {
 }
 $("#intro-ok").onclick = nextIntro;
 
-/* ── [FC4] skippable intro + first-sight tooltips ─────────────────────────────────────
-   The intro stays. Skipping it is safe because each flower type's tooltip
-   then pops up on the board once, by itself, one type at a time. */
+/* ── [FC4] skippable intro; the flower key above the board covers the rules ── */
 $("#intro-skip").onclick = () => {
   log("flower_intro_skip", { skipped: introQueue.slice() });   // [FC8]
   introQueue.forEach(f => S.seenFlowers.add(f));
   introQueue = [];
   nextIntro();
 };
-
-const tipSeenKey = f => "lantern.tipSeen." + f;
-function tipSeen(f) {
-  try { return localStorage.getItem(tipSeenKey(f)) === "1"; } catch { return false; }
-}
-function markTipSeen(f) {
-  try { localStorage.setItem(tipSeenKey(f), "1"); } catch { /* private mode */ }
-}
-let autoTipT = null;
-function fcAutoTips() {
-  clearTimeout(autoTipT);
-  if (S.screen !== "play" || S.won || $("#intro").classList.contains("on")) return;
-  if (tipOpen) { autoTipT = setTimeout(fcAutoTips, 2000); return; }  // they're reading one
-  const g = level().grid;
-  const f = FLOWER_ORDER.find(f => !tipSeen(f) && g.flat().some(v => kindOf(v) === f));
-  if (!f) return;
-  const node = [...$("#board").children]
-    .find(n => n.dataset.k && lastEval.cells[n.dataset.k].kind === f);
-  markTipSeen(f);
-  fcShowTip(node, f, "auto");
-  log("flower_tip", { flower: f, via: "auto" });
-  autoTipT = setTimeout(() => {
-    if (tipOpen && tipOpen.via === "auto") clearFlowerHints();
-    fcAutoTips();
-  }, 3500);
-}
 
 /* ── rules sheet (the ? button) — pauses the clock while open ─────────── */
 const CORE_RULES = [
@@ -1855,7 +1648,6 @@ function resetRound() {
   S.placed.clear(); S.history = []; S.stats = newStats(); prevIssues = {};
   S.seconds = 0; S.penalty = 0; S.hints = 0; S.won = false;
   clearTimeout(doneT); disarmClear();
-  fcHideTip();                                         // [FC7]
   spot = null;                                         // [FC5]
   failSig = "";                                        // [FC6]
   stopClock(); $("#timer").textContent = "00:00";
