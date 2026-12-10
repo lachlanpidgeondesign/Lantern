@@ -319,6 +319,18 @@ svg{display:block}
   background:var(--muted);color:var(--muted-foreground)}
 .tick--on{background:var(--_detail);color:var(--_on-detail)}
 
+/* ── all puzzles (levels mode) ── */
+.lvsec{display:grid;gap:.875rem}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,140px);gap:1.25rem .75rem;justify-content:center}
+.lvcard{display:grid;gap:.5rem;text-align:left}
+.lvthumb{position:relative;width:140px;height:140px;border-radius:.5rem;
+  background:var(--_surface);display:grid;place-items:center;transition:outline-color .15s;
+  outline:2px solid transparent;outline-offset:2px}
+.lvcard:hover .lvthumb,.lvcard:focus-visible .lvthumb{outline-color:var(--_detail)}
+.lvthumb .mini{border-radius:4px}
+.lvthumb .mini .cell{font-size:.5rem}
+.lvthumb .tick{position:absolute;top:6px;right:6px;width:22px;height:22px}
+
 .toast{position:fixed;left:50%;bottom:1.75rem;z-index:90;transform:translate(-50%,1rem);
   background:oklch(0.19 0 0);color:#fff;font-size:.875rem;font-weight:700;
   padding:.625rem 1.125rem;border-radius:999px;opacity:0;transition:.22s;pointer-events:none;
@@ -504,6 +516,7 @@ svg{display:block}
         <p id="done-band" style="margin-bottom:1.25rem">Way ahead of the curve</p>
         <button class="btn btn--primary btn--block" id="nextBtn" style="margin-bottom:.75rem">Next puzzle</button>
         <button class="btn btn--outline btn--block" id="shareBtn">Share</button>
+        <button class="btn btn--outline btn--block" id="allBtn" style="margin-top:.75rem" hidden>All puzzles</button>
         <button class="btn btn--outline btn--block" hidden>Sign up for the newsletter</button>
       </div>
 
@@ -539,6 +552,16 @@ svg{display:block}
     <div class="content"><div id="archive" style="width:100%"></div></div>
   </section>
 
+  <!-- ══ ALL PUZZLES (levels mode only) ═════════════════════════════════ -->
+  <section class="screen" id="s-levels" style="background:var(--background)">
+    <div class="content" style="max-width:44rem;gap:1.5rem;padding-top:2rem">
+      <div id="mark-lv"></div>
+      <h1 class="display" style="margin-top:-.5rem">Lantern</h1>
+      <p class="muted" style="margin-top:-1rem">Light the garden. Pick any puzzle.</p>
+      <div id="levels" style="width:100%;display:grid;gap:2rem"></div>
+    </div>
+  </section>
+
   <!-- ══ PAUSE ══════════════════════════════════════════════════════════ -->
   <div class="pause" id="pause">
     <div style="display:grid;gap:1.25rem;justify-items:center;padding:2rem">
@@ -546,6 +569,7 @@ svg{display:block}
       <h2 class="h1">Paused</h2>
       <p class="muted">Your garden is waiting.</p>
       <button class="btn btn--primary" id="resumeBtn" style="min-width:12rem">Resume</button>
+      <button class="textbtn" id="pauseAll" hidden>All puzzles</button>
     </div>
   </div>
 
@@ -674,6 +698,23 @@ const BANDS = [
 const DATES = Object.keys(PACK).sort();
 const TODAY = DATES[DATES.length - 1];
 
+/* ── level library — levels.html opens lantern.html?levels ──────────────
+   Every extra level generated so far, each verified to have one solution. */
+const LIBRARY = {
+"Warm-up":{"l1":{"grid":[[2,null,null,null,null,null],[null,null,null,null,null,null],["#",null,null,null,"#",null],["#",null,null,null,null,null],["*",null,null,3,null,null],[null,null,null,null,null,null]],"solution":[[0,1],[1,0],[2,2],[2,5],[3,3],[4,4],[5,3]]},"l2":{"grid":[[null,null,null,null,null,null],["#",null,null,null,null,null],[null,null,null,null,"*",null],[null,3,null,null,null,null],[null,null,"#",null,3,null],[null,null,"#",null,null,null]],"solution":[[0,0],[1,1],[3,0],[3,2],[4,1],[4,3],[4,5],[5,4]]},"l3":{"grid":[[null,"#",1,null,null,null,null],["s",null,null,null,null,null,null],[null,1,null,null,null,2,null],[null,"*","t1",null,null,null,null],[null,null,null,null,null,null,"t1"],[null,null,null,null,null,null,null],[null,null,null,"#",null,null,"#"]],"solution":[[0,3],[1,1],[2,4],[2,6],[4,2],[5,5],[6,0]]},"l4":{"grid":[[null,3,null,null,null,"t1",null],[null,null,null,null,null,null,null],["t1",null,null,null,"s",null,null],["#",null,null,2,null,null,null],[null,1,null,null,null,null,null],[null,"*",null,null,1,null,null],["#",null,null,null,null,null,null]],"solution":[[0,0],[0,2],[1,1],[2,5],[3,4],[4,0],[4,3],[5,6],[6,4]]},"l5":{"grid":[[1,null,null,"s",null,null,null],[null,null,null,null,null,"#","t1"],["*",null,"#",null,null,null,null],[null,null,null,null,3,"#",null],[null,null,null,4,null,null,null],[null,null,null,null,null,null,null],[null,null,"t1",null,null,null,null]],"solution":[[0,1],[1,2],[2,4],[3,3],[4,2],[4,4],[5,3],[6,6]]},"l6":{"grid":[[null,2,null,null,null,"t1",null,null],[null,null,null,null,null,null,"*",null],[null,null,null,null,null,null,null,"s"],[null,null,null,"s",null,null,null,null],[null,1,null,null,null,null,null,null],[null,null,2,null,null,null,1,null],[null,"#",null,null,1,null,"t1",null],["#",null,null,null,null,"#",null,"#"]],"solution":[[0,0],[0,2],[2,1],[3,4],[4,3],[5,1],[5,7],[6,2],[6,5],[7,1],[7,6]]},"l7":{"grid":[[null,null,null,null,1,null,null,null],["s",null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,0,3,null,"#",null,null,null],[null,null,null,null,"s",0,"*",null],["#","t1",null,null,null,null,null,null],[null,null,"#",null,null,null,"#",null],[null,null,"t1",null,0,null,null,null]],"solution":[[0,0],[0,5],[1,1],[2,2],[3,3],[3,7],[4,2],[5,4],[6,0],[6,5],[7,1],[7,6]]}},
+"Hard":{"h1":{"grid":[[null,"s",null,null,null,null,"#","t1"],[null,null,2,null,null,null,"#",null],[null,"#",0,null,null,null,null,null],[null,null,"#",null,null,null,"*",null],[null,null,null,null,null,null,"t1",null],["s",null,"#",null,2,null,null,null],[null,null,null,3,null,null,"#",0],[null,null,null,null,null,null,null,null]],"solution":[[0,0],[1,1],[1,3],[2,4],[4,7],[5,1],[5,5],[6,2],[6,4],[7,3]]},"h2":{"grid":[[null,null,"#","#",null,2,null,null],["#",null,null,null,null,null,null,null],[null,null,3,null,null,null,null,1],[null,null,null,null,null,null,null,null],["*",null,null,null,"#",null,"s","#"],[null,"s",null,null,null,2,null,null],["t1",null,null,null,null,null,null,1],[null,null,null,null,null,"t1",null,"#"]],"solution":[[0,0],[0,4],[0,6],[1,2],[2,1],[2,3],[3,7],[4,5],[5,2],[5,7],[6,5],[7,4]]},"h3":{"grid":[[null,null,null,null,null,null,null,null],[3,null,null,"t1","#",null,2,null],[null,null,0,null,"*",null,null,null],[null,null,"*",null,1,null,null,"#"],[1,null,null,null,null,null,null,null],[null,"s",2,null,"t1",null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,"#",null,null,"#",null]],"solution":[[0,0],[1,1],[1,5],[1,7],[2,0],[3,6],[4,4],[5,0],[5,3],[6,2],[7,7]]}},
+"Hardest":{"x1":{"grid":[[null,null,1,null,null,null,"#","#"],[null,null,null,null,"s",null,null,null],[null,null,1,null,null,null,null,null],[0,null,null,"#",1,null,null,null],["t2",null,null,null,null,null,null,null],[null,null,"#","t1","*",null,null,null],[null,"t1","s",null,2,null,null,"#"],[null,1,null,null,"#",null,"t2",null]],"solution":[[0,0],[0,3],[1,1],[2,4],[3,2],[3,7],[4,6],[5,0],[6,3],[6,5],[7,2],[7,7]]},"x2":{"grid":[[null,null,null,null,"#","#",null,null],[null,null,null,null,null,null,null,"t2"],[null,3,null,null,"s",null,null,null],[1,null,null,"#","t2",null,null,null],[null,"#",null,null,null,null,null,null],["t1","*",null,null,null,"*",null,"#"],[null,"#",null,"#",null,null,null,"s"],[null,null,"t1","#",null,null,"#",null]],"solution":[[0,0],[1,1],[2,2],[3,1],[3,7],[4,3],[6,6],[7,0],[7,4],[7,7]]},"x3":{"grid":[["s",null,"#",null,null,"#",null,null],[null,null,null,null,null,null,"t2",null],[null,null,null,null,null,null,null,"*"],["t1",null,null,"#","s",null,null,null],[null,null,null,1,null,"#",null,"#"],[null,null,"#",null,null,null,"#",null],[null,"t1",1,null,"t2",null,2,null],[null,null,null,null,"#","#",null,null]],"solution":[[0,1],[0,3],[0,6],[1,4],[3,2],[3,5],[5,3],[5,7],[6,0],[6,5],[7,2],[7,6]]}}
+};
+const LIB = new URLSearchParams(location.search).has("levels");
+if (LIB) {
+  PACK.lib = {}; ORDER.length = 0;
+  for (const lv of Object.values(LIBRARY)) for (const [id, l] of Object.entries(lv)) {
+    PACK.lib[id] = l; ORDER.push(id);
+    SIZE[id] = l.grid.length + "×" + l.grid[0].length;
+    TIER_PAR[id] = { 6: 90, 7: 180, 8: 300 }[l.grid.length];
+  }
+}
+
 const newStats = () => ({ started: false, moves: 0, undos: 0, clears: 0,
   issues: { see: 0, moon: 0, over: 0 } });
 
@@ -696,6 +737,7 @@ const S = {
   seenFlowers: new Set(),
   screen: "start"
 };
+if (LIB) { S.date = "lib"; S.tier = ORDER[0]; }
 
 const $ = s => document.querySelector(s);
 const el = (t, cls, html) => { const e = document.createElement(t);
@@ -1402,6 +1444,38 @@ $("#resumeBtn").onclick = () => {
   if (S.placed.size && !S.won) startClock();
 };
 
+/* ── level library index (levels mode only) ────────────────────────────── */
+const TICK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+let lvScroll = 0;
+function buildLevels() {
+  const box = $("#levels"); box.innerHTML = "";
+  let n = 0;
+  for (const [name, lv] of Object.entries(LIBRARY)) {
+    const ids = Object.keys(lv), sec = el("div", "lvsec"), grid = el("div", "lvgrid");
+    sec.appendChild(el("h2", "h2", `${name} <span class="small muted">· ${ids.length} puzzles</span>`));
+    for (const id of ids) {
+      const g = lv[id].grid, C = g[0].length, card = el("button", "lvcard"), thumb = el("div", "lvthumb");
+      thumb.appendChild(miniBoard(g, [], Math.floor((122 - C) / C)));
+      if (S.solved.has("lib|" + id)) thumb.appendChild(el("span", "tick tick--on", TICK));
+      card.appendChild(thumb);
+      card.appendChild(el("span", null,
+        `<span style="font-weight:700">Puzzle ${++n}</span> <span class="small muted">${SIZE[id]}</span>`));
+      card.onclick = () => {
+        lvScroll = scrollY; S.tier = id; resetRound();
+        if (!S.seenHowTo) openHowTo(); else go("play");
+      };
+      grid.appendChild(card);
+    }
+    sec.appendChild(grid); box.appendChild(sec);
+  }
+}
+function showLevels() {
+  $("#pause").classList.remove("on");
+  buildLevels(); go("levels"); scrollTo(0, lvScroll);
+}
+$("#allBtn").onclick = showLevels;
+$("#pauseAll").onclick = showLevels;
+
 /* ── completion ────────────────────────────────────────────────────────── */
 function wake() {
   const board = $("#board");
@@ -1462,7 +1536,7 @@ $("#shareBtn").onclick = async () => {
     }
     rows.push(line);
   }
-  const txt = `Lantern · ${fmtShort(S.date)}\n${mmss(S.seconds + S.penalty)}` +
+  const txt = `Lantern · ${LIB ? "Puzzle " + (ORDER.indexOf(S.tier) + 1) : fmtShort(S.date)}\n${mmss(S.seconds + S.penalty)}` +
     `${S.hints ? ` · ${S.hints} hint${S.hints > 1 ? "s" : ""}` : " · no hints"}\n\n` +
     rows.join("\n") + `\n\ndailymail.co.uk/puzzles`;
   try { await navigator.clipboard.writeText(txt); toast("Copied"); }
@@ -1823,7 +1897,12 @@ $("#mark-done").innerHTML = MARK(52);
 $("#start-date").textContent = (() => { const d = new Date(TODAY + "T00:00:00Z");
   return `${DAYS[d.getUTCDay()]}, ${FULLM[d.getUTCMonth()]} ${ord(d.getUTCDate())}, ${d.getUTCFullYear()}`; })();
 render();
-go("start");
+if (LIB) {
+  document.title = "Lantern · All puzzles";
+  $("#mark-lv").innerHTML = MARK(64);
+  $("#allBtn").hidden = $("#pauseAll").hidden = false;
+  buildLevels(); go("levels");
+} else go("start");
 
 /* ── playtest session events ───────────────────────────────────────────── */
 log("session_start", {
