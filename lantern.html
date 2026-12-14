@@ -331,7 +331,7 @@ svg{display:block}
 .lvthumb .mini .cell{font-size:.5rem}
 .lvthumb .tick{position:absolute;top:6px;right:6px;width:22px;height:22px}
 
-.toast{position:fixed;left:50%;bottom:1.75rem;z-index:90;transform:translate(-50%,1rem);
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 4rem);z-index:90;transform:translate(-50%,-1rem);
   background:oklch(0.19 0 0);color:#fff;font-size:.875rem;font-weight:700;
   padding:.625rem 1.125rem;border-radius:999px;opacity:0;transition:.22s;pointer-events:none;
   width:max-content;max-width:calc(100vw - 2rem);text-align:center}
@@ -1390,7 +1390,7 @@ $("#hintBtn").onclick = () => {
   snapshot();
   if (remove) S.placed.delete(remove);
   else S.placed.set(add, "lantern");
-  S.penalty += 30; S.hints++;
+  S.hints++;
   log("hint", { action: remove ? "remove" : "add", n: S.hints });
   const near = flowersNear(remove || add);             // [FC8]
   if (near.adj.length || near.line.length)
@@ -1398,7 +1398,6 @@ $("#hintBtn").onclick = () => {
   clearFlowerHints();
   if (!S.running) startClock();
   render();
-  $("#timer").textContent = mmss(S.seconds + S.penalty);
   if (remove) {
     toast("Removed a lantern that isn't in the solution");
   } else {
