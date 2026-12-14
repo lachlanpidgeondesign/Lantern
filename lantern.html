@@ -1724,8 +1724,6 @@ function openRules() {
       `<div style="font-weight:700">${name}</div><div class="small muted">${line}</div>`));
     box.appendChild(row);
   }
-  if (flowers.length) box.appendChild(el("p", "small muted",
-    "Tip: tap a flower on the board for a reminder."));
   rulesPaused = S.running;
   if (S.running) stopClock();
   log("rules_open");
